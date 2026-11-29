@@ -385,8 +385,6 @@ mkdir -p ${BUILD}/gdb && pushd ${BUILD}/gdb
 ${SOURCE}/gdb-${GDB_VERSION}/configure     \
   --prefix=${FINAL}                        \
   --host=${TARGET}                         \
-  --disable-shared                         \
-  --enable-static                          \
   --enable-64-bit-bfd                      \
   --disable-werror                         \
   --disable-source-highlight               \
@@ -397,8 +395,7 @@ ${SOURCE}/gdb-${GDB_VERSION}/configure     \
 #  CFLAGS="-O2 -std=gnu17"                  \
   CXXFLAGS="-O2 -D_WIN32_WINNT=0x0600"
 make -j`nproc`
-make install
-#cp gdb/.libs/gdb.exe gdbserver/gdbserver.exe ${FINAL}/bin/
+cp gdb/.libs/gdb.exe gdbserver/gdbserver.exe ${FINAL}/bin/
 popd
 
 mkdir -p ${BUILD}/make && pushd ${BUILD}/make
