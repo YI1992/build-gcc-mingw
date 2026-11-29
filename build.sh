@@ -397,7 +397,8 @@ ${SOURCE}/gdb-${GDB_VERSION}/configure     \
 #  CFLAGS="-O2 -std=gnu17"                  \
   CXXFLAGS="-O2 -D_WIN32_WINNT=0x0600"
 make -j`nproc`
-cp gdb/.libs/gdb.exe gdbserver/gdbserver.exe ${FINAL}/bin/
+make install
+#cp gdb/.libs/gdb.exe gdbserver/gdbserver.exe ${FINAL}/bin/
 popd
 
 mkdir -p ${BUILD}/make && pushd ${BUILD}/make
