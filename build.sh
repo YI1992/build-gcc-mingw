@@ -132,9 +132,10 @@ ${SOURCE}/binutils-${BINUTILS_VERSION}/configure \
   --disable-plugins                              \
   --disable-nls                                  \
   --disable-shared                               \
+  --enable-static                                \
   --disable-multilib                             \
   --disable-werror                               \
-  --quiet
+  --enable-silent-rules
 make -j`nproc`
 make install
 popd
@@ -170,7 +171,7 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --enable-libstdcxx-threads           \
   --disable-libstdcxx-pch              \
   --disable-libstdcxx-verbose          \
-  --quiet                              \
+  --enable-silent-rules                \
   ${EXTRA_GCC_ARGS}
 make -j`nproc` all-gcc
 make install-gcc
@@ -298,13 +299,15 @@ ${SOURCE}/binutils-${BINUTILS_VERSION}/configure \
   --host=${TARGET}                               \
   --target=${TARGET}                             \
   --enable-lto                                   \
+  --disable-shared                               \
+  --enable-static                                \
   --enable-plugins                               \
   --enable-64-bit-bfd                            \
   --disable-nls                                  \
   --disable-multilib                             \
   --disable-werror                               \
   --with-{gmp,mpfr,mpc,isl}=${PREFIX}            \
-  --quiet
+  --enable-silent-rules
 make -j`nproc`
 make install
 popd
@@ -358,7 +361,7 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --disable-libstdcxx-verbose          \
   --disable-win32-registry             \
   --with-tune=intel                    \
-  --quiet                              \
+  --enable-silent-rules                \
   ${EXTRA_GCC_ARGS}                    \
   --with-{gmp,mpfr,mpc,isl,zstd}=${PREFIX}
 make -j`nproc`
@@ -382,13 +385,15 @@ mkdir -p ${BUILD}/gdb && pushd ${BUILD}/gdb
 ${SOURCE}/gdb-${GDB_VERSION}/configure     \
   --prefix=${FINAL}                        \
   --host=${TARGET}                         \
+  --disable-shared                         \
+  --enable-static                          \
   --enable-64-bit-bfd                      \
   --disable-werror                         \
   --disable-source-highlight               \
   --with-static-standard-libraries         \
   --with-libexpat-prefix=${PREFIX}         \
   --with-{gmp,mpfr,mpc,isl,zstd}=${PREFIX} \
-  --quiet                                  \
+  --enable-silent-rules                    \
 #  CFLAGS="-O2 -std=gnu17"                  \
   CXXFLAGS="-O2 -D_WIN32_WINNT=0x0600"
 make -j`nproc`
