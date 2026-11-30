@@ -213,6 +213,7 @@ popd
 
 mkdir -p ${BUILD}/zstd && pushd ${BUILD}/zstd
 cmake ${SOURCE}/zstd-${ZSTD_VERSION}/build/cmake \
+  -G Ninja                                       \
   -DCMAKE_BUILD_TYPE=Release                     \
   -DCMAKE_SYSTEM_NAME=Windows                    \
   -DCMAKE_INSTALL_PREFIX=${PREFIX}               \
@@ -225,8 +226,8 @@ cmake ${SOURCE}/zstd-${ZSTD_VERSION}/build/cmake \
   -DZSTD_BUILD_PROGRAMS=OFF                      \
   -DZSTD_BUILD_CONTRIB=OFF                       \
   -DZSTD_BUILD_TESTS=OFF
-make -j`nproc`
-make install
+ninja -j`nproc`
+ninja install
 popd
 
 mkdir -p ${BUILD}/gmp && pushd ${BUILD}/gmp
@@ -414,7 +415,7 @@ popd
 
 mkdir -p ${BUILD}/cmake && pushd ${BUILD}/cmake
 cmake ${SOURCE}/cmake-${CMAKE_VERSION}           \
-  -G "Unix Makefiles"                            \
+  -G Ninja                                       \
   -DCMAKE_BUILD_TYPE=Release                     \
   -DCMAKE_SYSTEM_NAME=Windows                    \
   -DCMAKE_INSTALL_PREFIX=${FINAL}                \
@@ -428,21 +429,21 @@ cmake ${SOURCE}/cmake-${CMAKE_VERSION}           \
   -DCMAKE_BOOTSTRAP=ON                           \
   -DCMake_BUILD_LTO=ON                           \
   -DBUILD_TESTING=OFF
-make -j`nproc`
-make install
+ninja -j`nproc`
+ninja install
 popd
 
 mkdir -p ${BUILD}/ninja && pushd ${BUILD}/ninja
 cmake ${SOURCE}/ninja-${NINJA_VERSION}          \
-  -G "Unix Makefiles"                           \
+  -G Ninja                                       \
   -DCMAKE_BUILD_TYPE=Release                    \
   -DCMAKE_SYSTEM_NAME=Windows                   \
   -DCMAKE_INSTALL_PREFIX=${FINAL}               \
   -DCMAKE_C_COMPILER=${TARGET}-gcc              \
   -DCMAKE_CXX_COMPILER=${TARGET}-g++            \
   -DBUILD_TESTING=OFF
-make -j`nproc`
-make install
+ninja -j`nproc`
+ninja install
 popd
 
 #rm -rf ${FINAL}/bin/${TARGET}-*
