@@ -47,6 +47,7 @@ jobs:
             patch           \
             p7zip           \
             cmake           \
+            ninja-build     \
             make            \
             curl            \
             m4              \
