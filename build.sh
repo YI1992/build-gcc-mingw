@@ -450,6 +450,13 @@ popd
 rm -rf ${FINAL}/bin/ld.bfd.exe ${FINAL}/${TARGET}/bin/ld.bfd.exe
 rm -rf ${FINAL}/lib/bfd-plugins/libdep.dll.a
 #rm -rf ${FINAL}/share
+rm -rf ${FINAL}/share/cmake-*/doc     \
+       ${FINAL}/share/cmake-*/man     \
+       ${FINAL}/share/cmake-*/Help    \
+       ${FINAL}/share/bash-completion \
+       ${FINAL}/share/emacs           \
+       ${FINAL}/share/vim             \
+       ${FINAL}/share/aclocal 
 
 find ${FINAL} -name '*.exe' -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
 find ${FINAL} -name '*.dll' -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
