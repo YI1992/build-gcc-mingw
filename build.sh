@@ -349,9 +349,9 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --disable-werror                     \
   --disable-shared                     \
   --enable-static                      \
-  --disable-lto                         \
+  --disable-lto                        \
   --enable-tls                         \
-  --enable-languages=c,c++,lto         \
+  --enable-languages=c,c++             \
   --enable-libgomp                     \
   --enable-threads=posix               \
   --enable-checking=release            \
@@ -419,10 +419,10 @@ cmake ${SOURCE}/cmake-${CMAKE_VERSION}           \
   -DCMAKE_BUILD_TYPE=Release                     \
   -DCMAKE_SYSTEM_NAME=Windows                    \
   -DCMAKE_INSTALL_PREFIX=${FINAL}                \
-  -DCMAKE_DATA_DIR=share/cmake-4.5               \
-  -DCMAKE_DOC_DIR=share/cmake-4.5/doc            \
-  -DCMAKE_MAN_DIR=share/cmake-4.5/man            \
-  -DCMAKE_INFO_DIR=share/cmake-4.5/info          \
+  -DCMAKE_DATA_DIR=share/cmake-4                 \
+  -DCMAKE_DOC_DIR=share/cmake-4/doc              \
+  -DCMAKE_MAN_DIR=share/cmake-4/man              \
+  -DCMAKE_INFO_DIR=share/cmake-4/info            \
   -DCMAKE_C_COMPILER=${TARGET}-gcc               \
   -DCMAKE_CXX_COMPILER=${TARGET}-g++             \
   -DCMAKE_RC_COMPILER=${TARGET}-windres          \
@@ -435,7 +435,7 @@ popd
 
 mkdir -p ${BUILD}/ninja && pushd ${BUILD}/ninja
 cmake ${SOURCE}/ninja-${NINJA_VERSION}          \
-  -G Ninja                                       \
+  -G Ninja                                      \
   -DCMAKE_BUILD_TYPE=Release                    \
   -DCMAKE_SYSTEM_NAME=Windows                   \
   -DCMAKE_INSTALL_PREFIX=${FINAL}               \
@@ -451,9 +451,9 @@ rm -rf ${FINAL}/bin/ld.bfd.exe ${FINAL}/${TARGET}/bin/ld.bfd.exe
 rm -rf ${FINAL}/lib/bfd-plugins/libdep.dll.a
 #rm -rf ${FINAL}/libexec/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin*
 #rm -rf ${FINAL}/share
-rm -rf ${FINAL}/share/cmake-*/doc     \
-       ${FINAL}/share/cmake-*/man     \
-       ${FINAL}/share/cmake-*/Help    \
+rm -rf ${FINAL}/share/cmake-4/doc     \
+       ${FINAL}/share/cmake-4/man     \
+       ${FINAL}/share/cmake-4/Help    \
        ${FINAL}/share/bash-completion \
        ${FINAL}/share/emacs           \
        ${FINAL}/share/vim             \
