@@ -449,7 +449,6 @@ popd
 #rm -rf ${FINAL}/bin/${TARGET}-*
 rm -rf ${FINAL}/bin/ld.bfd.exe ${FINAL}/${TARGET}/bin/ld.bfd.exe
 rm -rf ${FINAL}/lib/bfd-plugins/libdep.dll.a
-#rm -rf ${FINAL}/libexec/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin*
 #rm -rf ${FINAL}/share
 rm -rf ${FINAL}/share/cmake-4/doc     \
        ${FINAL}/share/cmake-4/man     \
@@ -460,7 +459,7 @@ rm -rf ${FINAL}/share/cmake-4/doc     \
        ${FINAL}/share/aclocal 
 
 find ${FINAL} -name '*.exe' -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
-find ${FINAL} -name '*.dll' -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
+#find ${FINAL} -name '*.dll' -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
 find ${FINAL} -name '*.o'   -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
 find ${FINAL} -name '*.a'   -print0 | xargs -0 -n 8 -P `nproc` ${TARGET}-strip --strip-unneeded
 
