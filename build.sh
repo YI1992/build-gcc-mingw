@@ -351,7 +351,7 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --enable-static                      \
   --enable-lto                         \
   --enable-tls                         \
-  --enable-languages=c,c++             \
+  --enable-languages=c,c++,lto         \
   --enable-libgomp                     \
   --enable-threads=posix               \
   --enable-checking=release            \
@@ -449,6 +449,7 @@ popd
 #rm -rf ${FINAL}/bin/${TARGET}-*
 rm -rf ${FINAL}/bin/ld.bfd.exe ${FINAL}/${TARGET}/bin/ld.bfd.exe
 rm -rf ${FINAL}/lib/bfd-plugins/libdep.dll.a
+rm -rf ${FINAL}/libexec/gcc/x86_64-w64-mingw32/16.2.0/liblto_plugin.dll
 #rm -rf ${FINAL}/share
 rm -rf ${FINAL}/share/cmake-4/doc     \
        ${FINAL}/share/cmake-4/man     \
