@@ -349,7 +349,7 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --disable-werror                     \
   --disable-shared                     \
   --enable-static                      \
-  --disable-lto                        \
+  --enable-lto                         \
   --enable-tls                         \
   --enable-languages=c,c++             \
   --enable-libgomp                     \
