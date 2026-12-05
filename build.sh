@@ -365,8 +365,8 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --with-tune="generic"                \
   --enable-silent-rules                \
   ${EXTRA_GCC_ARGS}                    \
-  CFLAGS="-O3"                         \
-  CXXFLAGS="-O3"                       \
+  CFLAGS="-O3 -mno-avx"                \
+  CXXFLAGS="-O3 -mno-avx"              \
   LDFLAGS="-static"                    \
   --with-{gmp,mpfr,mpc,isl,zstd}=${PREFIX}
 make -j`nproc`
