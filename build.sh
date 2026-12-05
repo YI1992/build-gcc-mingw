@@ -361,11 +361,14 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --disable-libstdcxx-pch              \
   --disable-libstdcxx-verbose          \
   --disable-win32-registry             \
-  --with-tune=intel                    \
+  --with-arch=x86-64-v3                \
+  --with-fpmath=noavx                  \
+  --with-tune="generic"                \
   --enable-silent-rules                \
   ${EXTRA_GCC_ARGS}                    \
-  --with-arch=x86-64-v3                \
-  -mno-avx                             \
+  CFLAGS="-O3"                         \
+  CXXFLAGS="-O3"                       \
+  LDFLAGS="-static"                    \
   --with-{gmp,mpfr,mpc,isl,zstd}=${PREFIX}
 make -j`nproc`
 make install
