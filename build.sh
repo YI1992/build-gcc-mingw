@@ -407,7 +407,6 @@ ${SOURCE}/gdb-${GDB_VERSION}/configure     \
   --with-libexpat-prefix=${PREFIX}         \
   --with-{gmp,mpfr,mpc,isl,zstd}=${PREFIX} \
   --enable-silent-rules                    \
-  LDFLAGS="-static"                        \
   CFLAGS="-O2 -std=gnu17"                  \
   CXXFLAGS="-O2 -D_WIN32_WINNT=0x0600"
 make -j`nproc`
