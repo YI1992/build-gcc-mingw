@@ -362,7 +362,7 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --disable-libstdcxx-verbose          \
   --disable-win32-registry             \
   --with-arch=x86-64-v3                \
-  --with-fpmath=no-avx                  \
+  #--with-fpmath=no-avx                  \
   --with-tune="generic"                \
   --enable-silent-rules                \
   ${EXTRA_GCC_ARGS}                    \
@@ -464,7 +464,7 @@ rm -rf ${FINAL}/share/cmake-4/doc     \
        ${FINAL}/share/aclocal 
 
 find ${FINAL} -name '*.exe' -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
-find ${FINAL} -name '*.dll' -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
+#find ${FINAL} -name '*.dll' -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
 find ${FINAL} -name '*.o'   -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
 find ${FINAL} -name '*.a'   -print0 | xargs -0 -n 8 -P `nproc` ${TARGET}-strip --strip-unneeded
 
