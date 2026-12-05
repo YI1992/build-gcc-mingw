@@ -135,6 +135,7 @@ ${SOURCE}/binutils-${BINUTILS_VERSION}/configure \
   --enable-static                                \
   --disable-multilib                             \
   --disable-werror                               \
+  LDFLAGS="-static"                              \
   --enable-silent-rules
 make -j`nproc`
 make install
@@ -172,6 +173,7 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --disable-libstdcxx-pch              \
   --disable-libstdcxx-verbose          \
   --enable-silent-rules                \
+  LDFLAGS="-static"                    \
   ${EXTRA_GCC_ARGS}
 make -j`nproc` all-gcc
 make install-gcc
@@ -185,6 +187,7 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure \
   --with-sysroot=${BOOTSTRAP}                                 \
   --host=${TARGET}                                            \
   --disable-dependency-tracking                               \
+  LDFLAGS="-static"                                           \
   --enable-warnings=0                                         \
   --enable-silent-rules                                       \
   ${EXTRA_CRT_ARGS}
@@ -201,6 +204,7 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-libraries/winpthreads/configure 
   --enable-static                          \
   --disable-shared                         \
   --enable-silent-rules                    \
+  LDFLAGS="-static"                        \
   ${EXTRA_CRT_ARGS}
 make -j`nproc`
 make install
@@ -221,6 +225,7 @@ cmake ${SOURCE}/zstd-${ZSTD_VERSION}/build/cmake \
   -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY       \
   -DCMAKE_C_COMPILER=${TARGET}-gcc               \
   -DCMAKE_CXX_COMPILER=${TARGET}-g++             \
+  -DCMAKE_EXE_LINKER_FLAGS="-s"                  \
   -DZSTD_BUILD_STATIC=ON                         \
   -DZSTD_BUILD_SHARED=OFF                        \
   -DZSTD_BUILD_PROGRAMS=OFF                      \
@@ -239,6 +244,7 @@ ${SOURCE}/gmp-${GMP_VERSION}/configure \
   --enable-fat                         \
   CC=${TARGET}-gcc                     \
   --enable-silent-rules                \
+  LDFLAGS="-static"                    \
   CFLAGS="-O2 -std=gnu17"
 make -j`nproc`
 make install
@@ -251,6 +257,7 @@ ${SOURCE}/mpfr-${MPFR_VERSION}/configure \
   --disable-shared                       \
   --enable-static                        \
   --enable-silent-rules                  \
+  LDFLAGS="-static"                      \
   --with-gmp-build=${BUILD}/gmp
 make -j`nproc`
 make install
@@ -263,6 +270,7 @@ ${SOURCE}/mpc-${MPC_VERSION}/configure \
   --disable-shared                     \
   --enable-static                      \
   --enable-silent-rules                \
+  LDFLAGS="-static"                    \
   --with-{gmp,mpfr}=${PREFIX}
 make -j`nproc`
 make install
@@ -275,6 +283,7 @@ ${SOURCE}/isl-${ISL_VERSION}/configure \
   --disable-shared                     \
   --enable-static                      \
   --enable-silent-rules                \
+  LDFLAGS="-static"                    \
   --with-gmp-prefix=${PREFIX}
 make -j`nproc`
 make install
@@ -288,6 +297,7 @@ ${SOURCE}/expat-${EXPAT_VERSION}/configure \
   --enable-static                          \
   --without-examples                       \
   --without-tests                          \
+  LDFLAGS="-static"                        \
   --enable-silent-rules
 make -j`nproc`
 make install
@@ -308,6 +318,7 @@ ${SOURCE}/binutils-${BINUTILS_VERSION}/configure \
   --disable-multilib                             \
   --disable-werror                               \
   --with-{gmp,mpfr,mpc,isl}=${PREFIX}            \
+  LDFLAGS="-static"                              \
   --enable-silent-rules
 make -j`nproc`
 make install
@@ -332,6 +343,7 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure \
   --disable-dependency-tracking                               \
   --enable-warnings=0                                         \
   --enable-silent-rules                                       \
+  LDFLAGS="-static"                                           \
   ${EXTRA_CRT_ARGS}
 make -j`nproc`
 make install
@@ -378,6 +390,7 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-libraries/winpthreads/configure 
   --disable-dependency-tracking            \
   --disable-shared                         \
   --enable-static                          \
+  LDFLAGS="-static"                        \
   --enable-silent-rules
 make -j`nproc`
 make install
@@ -394,6 +407,7 @@ ${SOURCE}/gdb-${GDB_VERSION}/configure     \
   --with-libexpat-prefix=${PREFIX}         \
   --with-{gmp,mpfr,mpc,isl,zstd}=${PREFIX} \
   --enable-silent-rules                    \
+  LDFLAGS="-static"                        \
   CFLAGS="-O2 -std=gnu17"                  \
   CXXFLAGS="-O2 -D_WIN32_WINNT=0x0600"
 make -j`nproc`
@@ -409,6 +423,7 @@ ${SOURCE}/make-${MAKE_VERSION}/configure \
   --disable-rpath                        \
   --enable-case-insensitive-file-system  \
   --enable-silent-rules                  \
+  LDFLAGS="-static"                      \
   CFLAGS="-O2 -std=gnu17"
 make -j`nproc`
 make install
@@ -427,6 +442,7 @@ cmake ${SOURCE}/cmake-${CMAKE_VERSION}           \
   -DCMAKE_C_COMPILER=${TARGET}-gcc               \
   -DCMAKE_CXX_COMPILER=${TARGET}-g++             \
   -DCMAKE_RC_COMPILER=${TARGET}-windres          \
+  -DCMAKE_EXE_LINKER_FLAGS="-s"                  \
   -DCMAKE_BOOTSTRAP=ON                           \
   -DCMake_BUILD_LTO=ON                           \
   -DBUILD_TESTING=OFF
@@ -442,6 +458,7 @@ cmake ${SOURCE}/ninja-${NINJA_VERSION}          \
   -DCMAKE_INSTALL_PREFIX=${FINAL}               \
   -DCMAKE_C_COMPILER=${TARGET}-gcc              \
   -DCMAKE_CXX_COMPILER=${TARGET}-g++            \
+  -DCMAKE_EXE_LINKER_FLAGS="-s"                 \
   -DBUILD_TESTING=OFF
 ninja -j`nproc`
 ninja install
