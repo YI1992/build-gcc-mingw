@@ -364,6 +364,7 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --with-tune="generic"                \
   --enable-silent-rules                \
   ${EXTRA_GCC_ARGS}                    \
+  LDFLAGS="-static"                    \
   --with-{gmp,mpfr,mpc,isl,zstd}=${PREFIX}
 make -j`nproc`
 make install
@@ -459,7 +460,7 @@ rm -rf ${FINAL}/share/cmake-4/doc     \
        ${FINAL}/share/aclocal 
 
 find ${FINAL} -name '*.exe' -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
-find ${FINAL} -name '*.dll' -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
+#find ${FINAL} -name '*.dll' -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
 find ${FINAL} -name '*.o'   -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
 find ${FINAL} -name '*.a'   -print0 | xargs -0 -n 8 -P `nproc` ${TARGET}-strip --strip-unneeded
 
