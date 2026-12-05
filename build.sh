@@ -362,7 +362,7 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --disable-libstdcxx-verbose          \
   --disable-win32-registry             \
   --with-arch=x86-64-v3                \
-  --with-fpmath=noavx                  \
+  --with-fpmath=no-avx                  \
   --with-tune="generic"                \
   --enable-silent-rules                \
   ${EXTRA_GCC_ARGS}                    \
