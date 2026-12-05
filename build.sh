@@ -364,7 +364,7 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --with-tune=intel                    \
   --enable-silent-rules                \
   ${EXTRA_GCC_ARGS}                    \
-  -march=x86-64-v3                     \
+  --with-arch=x86-64-v3                \
   -mno-avx                             \
   --with-{gmp,mpfr,mpc,isl,zstd}=${PREFIX}
 make -j`nproc`
