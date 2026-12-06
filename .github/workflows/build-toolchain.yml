@@ -18,7 +18,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-26.04
+    timeout-minutes: 240
+    
     strategy:
+      fail-fast: false
       matrix:
         arch: [x86_64]
         crt: [ucrt]
@@ -33,9 +36,12 @@ jobs:
 
       - name: checkout
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: install dependencies
         run: |
+          sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
             ca-certificates \
             libgmp-dev      \
