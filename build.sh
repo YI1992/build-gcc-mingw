@@ -468,7 +468,7 @@ popd
 
 #rm -rf ${FINAL}/bin/${TARGET}-*
 rm -rf ${FINAL}/bin/ld.bfd.exe ${FINAL}/${TARGET}/bin/ld.bfd.exe
-rm -rf ${FINAL}/lib/bfd-plugins/libdep.dll.a
+#rm -rf ${FINAL}/lib/bfd-plugins/libdep.dll.a
 #rm -rf ${FINAL}/share
 rm -rf ${FINAL}/share/cmake-4/doc     \
        ${FINAL}/share/cmake-4/man     \
