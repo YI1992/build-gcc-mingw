@@ -317,9 +317,8 @@ ${SOURCE}/binutils-${BINUTILS_VERSION}/configure \
   --disable-nls                                  \
   --disable-multilib                             \
   --disable-werror                               \
-  --with-{gmp,mpfr,mpc,isl}=${PREFIX}            \
-  LDFLAGS="-static"                              \
-  --enable-silent-rules
+  --with-{gmp,mpfr,mpc,isl,zstd}=${PREFIX}       \
+  LDFLAGS="-static"
 make -j`nproc`
 make install
 popd
