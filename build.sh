@@ -467,7 +467,7 @@ find ${FINAL} -name '*.o'   -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip
 find ${FINAL} -name '*.a'   -print0 | xargs -0 -n 8 -P `nproc` ${TARGET}-strip --strip-unneeded
 
 rm ${FINAL}/mingw
-7zr a -mx9 -mqs=on -mmt=on ${OUTPUT}/${NAME}.7z ${FINAL}
+7zr a -mx9 -mqs=on -mmt=on ${OUTPUT}/${NAME}-v2.7z ${FINAL}
 
 if [[ -v GITHUB_OUTPUT ]]; then
   echo "GCC_VERSION=${GCC_VERSION}"             >>${GITHUB_OUTPUT}
