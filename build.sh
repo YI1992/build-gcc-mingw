@@ -135,8 +135,7 @@ ${SOURCE}/binutils-${BINUTILS_VERSION}/configure \
   --enable-static                                \
   --disable-multilib                             \
   --disable-werror                               \
-  LDFLAGS="-static"                              \
-  --enable-silent-rules
+  LDFLAGS="-static"
 make -j`nproc`
 make install
 popd
@@ -145,7 +144,6 @@ mkdir -p ${BUILD}/x-mingw-w64-headers && pushd ${BUILD}/x-mingw-w64-headers
 ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-headers/configure \
   --prefix=${BOOTSTRAP}                                           \
   --host=${TARGET}                                                \
-  --enable-silent-rules                                           \
   ${EXTRA_CRT_ARGS}
 make -j`nproc`
 make install
@@ -172,7 +170,6 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --enable-libstdcxx-threads           \
   --disable-libstdcxx-pch              \
   --disable-libstdcxx-verbose          \
-  --enable-silent-rules                \
   LDFLAGS="-static"                    \
   ${EXTRA_GCC_ARGS}
 make -j`nproc` all-gcc
@@ -189,7 +186,6 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure \
   --disable-dependency-tracking                               \
   LDFLAGS="-static"                                           \
   --enable-warnings=0                                         \
-  --enable-silent-rules                                       \
   ${EXTRA_CRT_ARGS}
 make -j`nproc`
 make install
@@ -203,7 +199,6 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-libraries/winpthreads/configure 
   --disable-dependency-tracking            \
   --enable-static                          \
   --disable-shared                         \
-  --enable-silent-rules                    \
   LDFLAGS="-static"                        \
   ${EXTRA_CRT_ARGS}
 make -j`nproc`
@@ -243,7 +238,6 @@ ${SOURCE}/gmp-${GMP_VERSION}/configure \
   --enable-static                      \
   --enable-fat                         \
   CC=${TARGET}-gcc                     \
-  --enable-silent-rules                \
   LDFLAGS="-static"                    \
   CFLAGS="-O2 -std=gnu17"
 make -j`nproc`
@@ -256,7 +250,6 @@ ${SOURCE}/mpfr-${MPFR_VERSION}/configure \
   --host=${TARGET}                       \
   --disable-shared                       \
   --enable-static                        \
-  --enable-silent-rules                  \
   LDFLAGS="-static"                      \
   --with-gmp-build=${BUILD}/gmp
 make -j`nproc`
@@ -269,7 +262,6 @@ ${SOURCE}/mpc-${MPC_VERSION}/configure \
   --host=${TARGET}                     \
   --disable-shared                     \
   --enable-static                      \
-  --enable-silent-rules                \
   LDFLAGS="-static"                    \
   --with-{gmp,mpfr}=${PREFIX}
 make -j`nproc`
@@ -282,7 +274,6 @@ ${SOURCE}/isl-${ISL_VERSION}/configure \
   --host=${TARGET}                     \
   --disable-shared                     \
   --enable-static                      \
-  --enable-silent-rules                \
   LDFLAGS="-static"                    \
   --with-gmp-prefix=${PREFIX}
 make -j`nproc`
@@ -297,8 +288,7 @@ ${SOURCE}/expat-${EXPAT_VERSION}/configure \
   --enable-static                          \
   --without-examples                       \
   --without-tests                          \
-  LDFLAGS="-static"                        \
-  --enable-silent-rules
+  LDFLAGS="-static"
 make -j`nproc`
 make install
 popd
@@ -327,7 +317,6 @@ mkdir -p ${BUILD}/mingw-w64-headers && pushd ${BUILD}/mingw-w64-headers
 ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-headers/configure \
   --prefix=${FINAL}/${TARGET}                                     \
   --host=${TARGET}                                                \
-  --enable-silent-rules                                           \
   ${EXTRA_CRT_ARGS}
 make -j`nproc`
 make install
@@ -341,7 +330,6 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure \
   --host=${TARGET}                                            \
   --disable-dependency-tracking                               \
   --enable-warnings=0                                         \
-  --enable-silent-rules                                       \
   LDFLAGS="-static"                                           \
   ${EXTRA_CRT_ARGS}
 make -j`nproc`
@@ -373,8 +361,7 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --disable-libstdcxx-verbose          \
   --disable-win32-registry             \
   --with-arch="x86-64-v3"              \
-  --with-tune="generic"                \
-  --enable-silent-rules                \
+  --with-tune="znver3"                 \
   ${EXTRA_GCC_ARGS}                    \
   CFLAGS="-O3 -mno-avx"                \
   CXXFLAGS="-O3 -mno-avx"              \
@@ -392,8 +379,7 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-libraries/winpthreads/configure 
   --disable-dependency-tracking            \
   --disable-shared                         \
   --enable-static                          \
-  LDFLAGS="-static"                        \
-  --enable-silent-rules
+  LDFLAGS="-static"
 make -j`nproc`
 make install
 popd
@@ -408,7 +394,6 @@ ${SOURCE}/gdb-${GDB_VERSION}/configure     \
   --with-static-standard-libraries         \
   --with-libexpat-prefix=${PREFIX}         \
   --with-{gmp,mpfr,mpc,isl,zstd}=${PREFIX} \
-  --enable-silent-rules                    \
   CFLAGS="-O2 -std=gnu17"                  \
   CXXFLAGS="-O2 -D_WIN32_WINNT=0x0600"
 make -j`nproc`
@@ -423,7 +408,6 @@ ${SOURCE}/make-${MAKE_VERSION}/configure \
   --disable-nls                          \
   --disable-rpath                        \
   --enable-case-insensitive-file-system  \
-  --enable-silent-rules                  \
   LDFLAGS="-static"                      \
   CFLAGS="-O2 -std=gnu17"
 make -j`nproc`
