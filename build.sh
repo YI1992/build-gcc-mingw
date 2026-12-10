@@ -461,10 +461,17 @@ rm -rf ${FINAL}/share/cmake-4/doc     \
        ${FINAL}/share/vim             \
        ${FINAL}/share/aclocal 
 
-find ${FINAL} -name '*.exe' -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
-#find ${FINAL} -name '*.dll' -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
-find ${FINAL} -name '*.o'   -print0 | xargs -0 -n 8 -P 2 ${TARGET}-strip --strip-unneeded
-find ${FINAL} -name '*.a'   -print0 | xargs -0 -n 8 -P `nproc` ${TARGET}-strip --strip-unneeded
+find "${FINAL}" -type f -name '*.exe' \
+  -exec "${TARGET}-strip" --strip-unneeded {} +
+
+find "${FINAL}" -type f -name '*.dll' \
+  -exec "${TARGET}-strip" --strip-unneeded {} +
+
+find "${FINAL}" -type f -name '*.o' \
+  -exec "${TARGET}-strip" --strip-unneeded {} +
+
+find "${FINAL}" -type f -name '*.a' \
+  -exec "${TARGET}-strip" --strip-unneeded {} +
 
 rm ${FINAL}/mingw
 7zr a -mx9 -mqs=on -mmt=on ${OUTPUT}/${NAME}-v2.7z ${FINAL}
