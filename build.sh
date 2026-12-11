@@ -187,7 +187,6 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure \
   --disable-dependency-tracking                               \
   LDFLAGS="-static"                                           \
   --enable-warnings=0                                         \
-  --with-default-win32-winnt=0x0A00                           \
   ${EXTRA_CRT_ARGS}
 make -j`nproc`
 make install
@@ -334,7 +333,6 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure \
   --disable-dependency-tracking                               \
   --enable-warnings=0                                         \
   LDFLAGS="-static"                                           \
-  --with-default-win32-winnt=0x0A00                           \
   ${EXTRA_CRT_ARGS}
 make -j`nproc`
 make install
