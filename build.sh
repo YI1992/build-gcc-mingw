@@ -144,6 +144,7 @@ mkdir -p ${BUILD}/x-mingw-w64-headers && pushd ${BUILD}/x-mingw-w64-headers
 ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-headers/configure \
   --prefix=${BOOTSTRAP}                                           \
   --host=${TARGET}                                                \
+  --with-default-win32-winnt=0x0A00                               \
   ${EXTRA_CRT_ARGS}
 make -j`nproc`
 make install
@@ -186,6 +187,7 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure \
   --disable-dependency-tracking                               \
   LDFLAGS="-static"                                           \
   --enable-warnings=0                                         \
+  --with-default-win32-winnt=0x0A00                           \
   ${EXTRA_CRT_ARGS}
 make -j`nproc`
 make install
@@ -317,6 +319,7 @@ mkdir -p ${BUILD}/mingw-w64-headers && pushd ${BUILD}/mingw-w64-headers
 ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-headers/configure \
   --prefix=${FINAL}/${TARGET}                                     \
   --host=${TARGET}                                                \
+  --with-default-win32-winnt=0x0A00                               \
   ${EXTRA_CRT_ARGS}
 make -j`nproc`
 make install
@@ -331,6 +334,7 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure \
   --disable-dependency-tracking                               \
   --enable-warnings=0                                         \
   LDFLAGS="-static"                                           \
+  --with-default-win32-winnt=0x0A00                           \
   ${EXTRA_CRT_ARGS}
 make -j`nproc`
 make install
@@ -395,7 +399,7 @@ ${SOURCE}/gdb-${GDB_VERSION}/configure     \
   --with-libexpat-prefix=${PREFIX}         \
   --with-{gmp,mpfr,mpc,isl,zstd}=${PREFIX} \
   CFLAGS="-O2 -std=gnu17"                  \
-  CXXFLAGS="-O2 -D_WIN32_WINNT=0x0600"
+  CXXFLAGS="-O2 -D_WIN32_WINNT=0x0A00"
 make -j`nproc`
 cp gdb/.libs/gdb.exe gdbserver/gdbserver.exe ${FINAL}/bin/
 popd
