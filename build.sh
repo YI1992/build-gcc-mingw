@@ -144,6 +144,7 @@ mkdir -p ${BUILD}/x-mingw-w64-headers && pushd ${BUILD}/x-mingw-w64-headers
 ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-headers/configure \
   --prefix=${BOOTSTRAP}                                           \
   --host=${TARGET}                                                \
+  --with-default-win32-winnt=0x0A00                               \
   ${EXTRA_CRT_ARGS}
 make -j`nproc`
 make install
@@ -317,6 +318,7 @@ mkdir -p ${BUILD}/mingw-w64-headers && pushd ${BUILD}/mingw-w64-headers
 ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-headers/configure \
   --prefix=${FINAL}/${TARGET}                                     \
   --host=${TARGET}                                                \
+  --with-default-win32-winnt=0x0A00                               \
   ${EXTRA_CRT_ARGS}
 make -j`nproc`
 make install
@@ -394,8 +396,8 @@ ${SOURCE}/gdb-${GDB_VERSION}/configure     \
   --with-static-standard-libraries         \
   --with-libexpat-prefix=${PREFIX}         \
   --with-{gmp,mpfr,mpc,isl,zstd}=${PREFIX} \
-  CFLAGS="-O2 -std=gnu17"                  \
-  CXXFLAGS="-O2 -D_WIN32_WINNT=0x0600"
+  CFLAGS="-O2"                             \
+  CXXFLAGS="-O2 -D_WIN32_WINNT=0x0A00"
 make -j`nproc`
 cp gdb/.libs/gdb.exe gdbserver/gdbserver.exe ${FINAL}/bin/
 popd
@@ -429,7 +431,6 @@ cmake ${SOURCE}/cmake-${CMAKE_VERSION}           \
   -DCMAKE_RC_COMPILER=${TARGET}-windres          \
   -DCMAKE_EXE_LINKER_FLAGS="-s"                  \
   -DCMAKE_BOOTSTRAP=ON                           \
-  -DCMAKE_BUILD_LTO=ON                           \
   -DBUILD_TESTING=OFF
 ninja -j`nproc`
 ninja install
