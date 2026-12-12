@@ -431,7 +431,6 @@ cmake ${SOURCE}/cmake-${CMAKE_VERSION}           \
   -DCMAKE_RC_COMPILER=${TARGET}-windres          \
   -DCMAKE_EXE_LINKER_FLAGS="-s"                  \
   -DCMAKE_BOOTSTRAP=ON                           \
-  -DCMAKE_BUILD_LTO=ON                           \
   -DBUILD_TESTING=OFF
 ninja -j$(nproc)
 ninja install
