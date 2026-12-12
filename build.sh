@@ -136,7 +136,7 @@ ${SOURCE}/binutils-${BINUTILS_VERSION}/configure \
   --disable-multilib                             \
   --disable-werror                               \
   LDFLAGS="-static"
-make -j`nproc`
+make -j$(nproc)
 make install
 popd
 
@@ -146,7 +146,7 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-headers/configure \
   --host=${TARGET}                                                \
   --with-default-win32-winnt=0x0A00                               \
   ${EXTRA_CRT_ARGS}
-make -j`nproc`
+make -j$(nproc)
 make install
 ln -sTf ${BOOTSTRAP} ${BOOTSTRAP}/mingw
 popd
@@ -171,9 +171,13 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --enable-libstdcxx-threads           \
   --disable-libstdcxx-pch              \
   --disable-libstdcxx-verbose          \
+  --with-arch="x86-64-v3"              \
+  --with-tune="generic"                \
+  CFLAGS="-O3"                         \
+  CXXFLAGS="-O3"                       \
   LDFLAGS="-static"                    \
   ${EXTRA_GCC_ARGS}
-make -j`nproc` all-gcc
+make -j$(nproc) all-gcc
 make install-gcc
 popd
 
@@ -188,7 +192,7 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure \
   LDFLAGS="-static"                                           \
   --enable-warnings=0                                         \
   ${EXTRA_CRT_ARGS}
-make -j`nproc`
+make -j$(nproc)
 make install
 popd
 
@@ -202,12 +206,12 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-libraries/winpthreads/configure 
   --disable-shared                         \
   LDFLAGS="-static"                        \
   ${EXTRA_CRT_ARGS}
-make -j`nproc`
+make -j$(nproc)
 make install
 popd
 
 pushd ${BUILD}/x-gcc
-make -j`nproc`
+make -j$(nproc)
 make install
 popd
 
@@ -227,7 +231,7 @@ cmake ${SOURCE}/zstd-${ZSTD_VERSION}/build/cmake \
   -DZSTD_BUILD_PROGRAMS=OFF                      \
   -DZSTD_BUILD_CONTRIB=OFF                       \
   -DZSTD_BUILD_TESTS=OFF
-ninja -j`nproc`
+ninja -j$(nproc)
 ninja install
 popd
 
@@ -241,7 +245,7 @@ ${SOURCE}/gmp-${GMP_VERSION}/configure \
   CC=${TARGET}-gcc                     \
   LDFLAGS="-static"                    \
   CFLAGS="-O2 -std=gnu17"
-make -j`nproc`
+make -j$(nproc)
 make install
 popd
 
@@ -253,7 +257,7 @@ ${SOURCE}/mpfr-${MPFR_VERSION}/configure \
   --enable-static                        \
   LDFLAGS="-static"                      \
   --with-gmp-build=${BUILD}/gmp
-make -j`nproc`
+make -j$(nproc)
 make install
 popd
 
@@ -265,7 +269,7 @@ ${SOURCE}/mpc-${MPC_VERSION}/configure \
   --enable-static                      \
   LDFLAGS="-static"                    \
   --with-{gmp,mpfr}=${PREFIX}
-make -j`nproc`
+make -j$(nproc)
 make install
 popd
 
@@ -277,7 +281,7 @@ ${SOURCE}/isl-${ISL_VERSION}/configure \
   --enable-static                      \
   LDFLAGS="-static"                    \
   --with-gmp-prefix=${PREFIX}
-make -j`nproc`
+make -j$(nproc)
 make install
 popd
 
@@ -290,7 +294,7 @@ ${SOURCE}/expat-${EXPAT_VERSION}/configure \
   --without-examples                       \
   --without-tests                          \
   LDFLAGS="-static"
-make -j`nproc`
+make -j$(nproc)
 make install
 popd
 
@@ -310,7 +314,7 @@ ${SOURCE}/binutils-${BINUTILS_VERSION}/configure \
   --disable-werror                               \
   --with-{gmp,mpfr,mpc,isl,zstd}=${PREFIX}       \
   LDFLAGS="-static"
-make -j`nproc`
+make -j$(nproc)
 make install
 popd
 
@@ -320,7 +324,7 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-headers/configure \
   --host=${TARGET}                                                \
   --with-default-win32-winnt=0x0A00                               \
   ${EXTRA_CRT_ARGS}
-make -j`nproc`
+make -j$(nproc)
 make install
 ln -sTf ${FINAL}/${TARGET} ${FINAL}/mingw
 popd
@@ -334,7 +338,7 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure \
   --enable-warnings=0                                         \
   LDFLAGS="-static"                                           \
   ${EXTRA_CRT_ARGS}
-make -j`nproc`
+make -j$(nproc)
 make install
 popd
 
@@ -369,7 +373,7 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   CXXFLAGS="-O3 -mno-avx"              \
   LDFLAGS="-static"                    \
   --with-{gmp,mpfr,mpc,isl,zstd}=${PREFIX}
-make -j`nproc`
+make -j$(nproc)
 make install
 popd
 
@@ -382,7 +386,7 @@ ${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-libraries/winpthreads/configure 
   --disable-shared                         \
   --enable-static                          \
   LDFLAGS="-static"
-make -j`nproc`
+make -j$(nproc)
 make install
 popd
 
@@ -398,7 +402,7 @@ ${SOURCE}/gdb-${GDB_VERSION}/configure     \
   --with-{gmp,mpfr,mpc,isl,zstd}=${PREFIX} \
   CFLAGS="-O2"                             \
   CXXFLAGS="-O2 -D_WIN32_WINNT=0x0A00"
-make -j`nproc`
+make -j$(nproc)
 cp gdb/.libs/gdb.exe gdbserver/gdbserver.exe ${FINAL}/bin/
 popd
 
@@ -412,7 +416,7 @@ ${SOURCE}/make-${MAKE_VERSION}/configure \
   --enable-case-insensitive-file-system  \
   LDFLAGS="-static"                      \
   CFLAGS="-O2 -std=gnu17"
-make -j`nproc`
+make -j$(nproc)
 make install
 popd
 
@@ -432,7 +436,7 @@ cmake ${SOURCE}/cmake-${CMAKE_VERSION}           \
   -DCMAKE_EXE_LINKER_FLAGS="-s"                  \
   -DCMAKE_BOOTSTRAP=ON                           \
   -DBUILD_TESTING=OFF
-ninja -j`nproc`
+ninja -j$(nproc)
 ninja install
 popd
 
@@ -446,7 +450,7 @@ cmake ${SOURCE}/ninja-${NINJA_VERSION}          \
   -DCMAKE_CXX_COMPILER=${TARGET}-g++            \
   -DCMAKE_EXE_LINKER_FLAGS="-s"                 \
   -DBUILD_TESTING=OFF
-ninja -j`nproc`
+ninja -j$(nproc)
 ninja install
 popd
 
