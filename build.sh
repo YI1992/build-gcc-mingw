@@ -171,10 +171,6 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --enable-libstdcxx-threads           \
   --disable-libstdcxx-pch              \
   --disable-libstdcxx-verbose          \
-  --with-arch="x86-64-v3"              \
-  --with-tune="generic"                \
-  CFLAGS="-O3"                         \
-  CXXFLAGS="-O3"                       \
   LDFLAGS="-static"                    \
   ${EXTRA_GCC_ARGS}
 make -j$(nproc) all-gcc
@@ -367,10 +363,10 @@ ${SOURCE}/gcc-${GCC_VERSION}/configure \
   --disable-libstdcxx-verbose          \
   --disable-win32-registry             \
   --with-arch="x86-64-v3"              \
-  --with-tune="znver3"                 \
+  --with-tune="generic"                \
   ${EXTRA_GCC_ARGS}                    \
-  CFLAGS="-O3 -mno-avx"                \
-  CXXFLAGS="-O3 -mno-avx"              \
+  CFLAGS="-O3"                         \
+  CXXFLAGS="-O3"                       \
   LDFLAGS="-static"                    \
   --with-{gmp,mpfr,mpc,isl,zstd}=${PREFIX}
 make -j$(nproc)
