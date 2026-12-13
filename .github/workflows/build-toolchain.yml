@@ -61,6 +61,14 @@ jobs:
           path: ./*.7z
           retention-days: 1
 
+      - name: upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-${{ matrix.arch }}-${{ matrix.crt }}
+          path: logs/
+          retention-days: 7
+
   release:
     needs: build
     runs-on: ubuntu-26.04
