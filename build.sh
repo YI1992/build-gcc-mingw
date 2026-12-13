@@ -420,7 +420,6 @@ make install
 popd
 
 pushd_build "${BUILD}/gdb"
-# 注意: GDB 使用 --with-lib*-prefix 系列, 不是 --with-gmp/--with-mpfr
 "${SOURCE}/gdb-${GDB_VERSION}/configure" \
   --prefix="${FINAL}"                    \
   --host="${TARGET}"                     \
@@ -428,8 +427,11 @@ pushd_build "${BUILD}/gdb"
   --disable-source-highlight             \
   --with-static-standard-libraries       \
   --with-libexpat-prefix="${PREFIX}"     \
-  --with-libgmp-prefix="${PREFIX}"       \
-  --with-libmpfr-prefix="${PREFIX}"      \
+  --with-gmp="${PREFIX}"                 \
+  --with-mpfr="${PREFIX}"                \
+  --with-isl="${PREFIX}"                 \
+  --with-mpc="${PREFIX}"                 \
+  --with-zstd="${PREFIX}"                \
   ${GDB_EXTRA}                           \
   CFLAGS="-O2"                           \
   CXXFLAGS="-O2 -D_WIN32_WINNT=0x0A00"   \
