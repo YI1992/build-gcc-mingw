@@ -148,6 +148,7 @@ get https://ftp.gnu.org/gnu/make/make-${MAKE_VERSION}.tar.gz                    
 get https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}.tar.gz               ${CMAKE_SHA256}
 get https://github.com/ninja-build/ninja/archive/refs/tags/v${NINJA_VERSION}.tar.gz                                  ${NINJA_SHA256}
 
+echo "building x-binutils"
 pushd_build "${BUILD}/x-binutils"
 "${SOURCE}/binutils-${BINUTILS_VERSION}/configure" \
   --prefix="${BOOTSTRAP}"                        \
@@ -164,6 +165,7 @@ make -j"${JOBS}"
 make install
 popd
 
+echo "building x-mingw-w64-headers"
 pushd_build "${BUILD}/x-mingw-w64-headers"
 "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-headers/configure" \
   --prefix="${BOOTSTRAP}"                                           \
@@ -175,6 +177,7 @@ make install
 ln -sTf "${BOOTSTRAP}" "${BOOTSTRAP}/mingw"
 popd
 
+echo "building x-gcc"
 pushd_build "${BUILD}/x-gcc"
 "${SOURCE}/gcc-${GCC_VERSION}/configure" \
   --prefix="${BOOTSTRAP}"                \
@@ -204,6 +207,7 @@ popd
 
 export PATH="${BOOTSTRAP}/bin:${PATH}"
 
+echo "building x-mingw-w64-crt"
 pushd_build "${BUILD}/x-mingw-w64-crt"
 "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure" \
   --prefix="${BOOTSTRAP}"                                       \
@@ -217,6 +221,7 @@ make -j"${JOBS}"
 make install
 popd
 
+echo "building x-winpthreads"
 pushd_build "${BUILD}/x-mingw-w64-winpthreads"
 # 注意: winpthreads 的 configure 不认识 --with-default-msvcrt, 不传 EXTRA_CRT_ARGS
 "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-libraries/winpthreads/configure" \
@@ -231,11 +236,13 @@ make -j"${JOBS}"
 make install
 popd
 
+echo "building x-gcc"
 pushd "${BUILD}/x-gcc"
 make -j"${JOBS}"
 make install
 popd
 
+echo "building zstd"
 pushd_build "${BUILD}/zstd"
 cmake "${SOURCE}/zstd-${ZSTD_VERSION}/build/cmake" \
   -G Ninja                                       \
@@ -256,6 +263,7 @@ ninja -j"${JOBS}"
 ninja install
 popd
 
+echo "building gmp"
 pushd_build "${BUILD}/gmp"
 "${SOURCE}/gmp-${GMP_VERSION}/configure" \
   --prefix="${PREFIX}"                   \
@@ -270,6 +278,7 @@ make -j"${JOBS}"
 make install
 popd
 
+echo "building mpfr"
 pushd_build "${BUILD}/mpfr"
 "${SOURCE}/mpfr-${MPFR_VERSION}/configure" \
   --prefix="${PREFIX}"                     \
@@ -282,6 +291,7 @@ make -j"${JOBS}"
 make install
 popd
 
+echo "building mpc"
 pushd_build "${BUILD}/mpc"
 "${SOURCE}/mpc-${MPC_VERSION}/configure" \
   --prefix="${PREFIX}"                   \
@@ -295,6 +305,7 @@ make -j"${JOBS}"
 make install
 popd
 
+echo "building isl"
 pushd_build "${BUILD}/isl"
 "${SOURCE}/isl-${ISL_VERSION}/configure" \
   --prefix="${PREFIX}"                   \
@@ -307,6 +318,7 @@ make -j"${JOBS}"
 make install
 popd
 
+echo "building expat"
 pushd_build "${BUILD}/expat"
 "${SOURCE}/expat-${EXPAT_VERSION}/configure" \
   --prefix="${PREFIX}"                       \
@@ -320,6 +332,7 @@ make -j"${JOBS}"
 make install
 popd
 
+echo "building binutils"
 pushd_build "${BUILD}/binutils"
 "${SOURCE}/binutils-${BINUTILS_VERSION}/configure" \
   --prefix="${FINAL}"                              \
@@ -344,6 +357,7 @@ make -j"${JOBS}"
 make install
 popd
 
+echo "building mingw-w64-headers"
 pushd_build "${BUILD}/mingw-w64-headers"
 "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-headers/configure" \
   --prefix="${FINAL}/${TARGET}"                                   \
@@ -355,6 +369,7 @@ make install
 ln -sTf "${FINAL}/${TARGET}" "${FINAL}/mingw"
 popd
 
+echo "building mingw-w64-crt"
 pushd_build "${BUILD}/mingw-w64-crt"
 "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure" \
   --prefix="${FINAL}/${TARGET}"                               \
@@ -368,6 +383,7 @@ make -j"${JOBS}"
 make install
 popd
 
+echo "building gcc"
 pushd_build "${BUILD}/gcc"
 "${SOURCE}/gcc-${GCC_VERSION}/configure" \
   --prefix="${FINAL}"                  \
@@ -406,6 +422,7 @@ make -j"${JOBS}"
 make install
 popd
 
+echo "building winpthreads"
 pushd_build "${BUILD}/mingw-w64-winpthreads"
 "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-libraries/winpthreads/configure" \
   --prefix="${FINAL}/${TARGET}"            \
@@ -419,6 +436,7 @@ make -j"${JOBS}"
 make install
 popd
 
+echo "building gdb"
 pushd_build "${BUILD}/gdb"
 "${SOURCE}/gdb-${GDB_VERSION}/configure" \
   --prefix="${FINAL}"                    \
@@ -441,6 +459,7 @@ make -j"${JOBS}"
 find . -name 'gdb.exe' -o -name 'gdbserver.exe' | xargs -r -I{} cp {} "${FINAL}/bin/"
 popd
 
+echo "building make"
 pushd_build "${BUILD}/make"
 "${SOURCE}/make-${MAKE_VERSION}/configure" \
   --prefix="${FINAL}"                      \
@@ -455,6 +474,7 @@ make -j"${JOBS}"
 make install
 popd
 
+echo "building cmake"
 pushd_build "${BUILD}/cmake"
 cmake "${SOURCE}/cmake-${CMAKE_VERSION}"         \
   -G Ninja                                       \
@@ -475,6 +495,7 @@ ninja -j"${JOBS}"
 ninja install
 popd
 
+echo "building ninja"
 pushd_build "${BUILD}/ninja"
 cmake "${SOURCE}/ninja-${NINJA_VERSION}"        \
   -G Ninja                                      \
