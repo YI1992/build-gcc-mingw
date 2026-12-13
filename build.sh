@@ -43,8 +43,9 @@ CMAKE_SHA256=a79bf33cbe05686fdf79c2bbbcfe5e8e62ad16d3d540fa737cbedfeed41fb69e
 NINJA_VERSION=1.13.2
 NINJA_SHA256=974d6b2f4eeefa25625d34da3cb36bdcebe7fbce40f4c16ac0835fd1c0cbae17
 
-ARCH=${1:-x86_64}
-CRT=${2:-ucrt}
+ARCH=x86_64
+CRT=${1:-ucrt}
+UARCH=${2:-v2}
 
 JOBS=${JOBS:-$(nproc 2>/dev/null || echo 4)}
 
@@ -53,6 +54,7 @@ EXTRA_GCC_ARGS=""
 BINUTILS_EXTRA=""
 GDB_EXTRA=""
 GCC_ARCH_ARGS=""
+GCC_OPT_FLAGS="-O2"
 
 if [ "${CRT}" == "ucrt" ]; then
   EXTRA_CRT_ARGS="--with-default-msvcrt=ucrt"
@@ -63,22 +65,26 @@ else
   exit 1
 fi
 
-if [ "${ARCH}" == "i686" ]; then
-  EXTRA_CRT_ARGS="${EXTRA_CRT_ARGS} --disable-lib64"
-  EXTRA_GCC_ARGS="--disable-sjlj-exceptions --with-dwarf2"
-elif [ "${ARCH}" == "x86_64" ]; then
+if [ "${UARCH}" == "v2" ]; then
   EXTRA_CRT_ARGS="${EXTRA_CRT_ARGS} --disable-lib32"
   EXTRA_GCC_ARGS="--enable-seh-exceptions"
-  # 以下选项仅对 64 位目标有意义
   BINUTILS_EXTRA="--enable-64-bit-bfd"
   GDB_EXTRA="--enable-64-bit-bfd"
   GCC_ARCH_ARGS='--with-arch=x86-64-v2 --with-tune=generic'
+  GCC_OPT_FLAGS="-O2"
+elif [ "${UARCH}" == "v3" ]; then
+  EXTRA_CRT_ARGS="${EXTRA_CRT_ARGS} --disable-lib32"
+  EXTRA_GCC_ARGS="--enable-seh-exceptions"
+  BINUTILS_EXTRA="--enable-64-bit-bfd"
+  GDB_EXTRA="--enable-64-bit-bfd"
+  GCC_ARCH_ARGS='--with-arch=x86-64-v3 --with-tune=generic'
+  GCC_OPT_FLAGS="-O3"
 else
-  echo "Unsupported ARCH: ${ARCH} (use i686|x86_64)" >&2
+  echo "Unsupported UARCH: ${UARCH} (use v2|v3)" >&2
   exit 1
 fi
 
-NAME=${ARCH}-${GCC_VERSION}-${MINGW_VERSION}-posix-seh-${CRT}
+NAME=${ARCH}-${GCC_VERSION}-${MINGW_VERSION}-posix-seh-${CRT}-${UARCH}
 TARGET=${ARCH}-w64-mingw32
 
 # 注意: 路径统一加引号, 防止 OUTPUT 含空格时出错
@@ -147,7 +153,7 @@ PREFIX="$(pwd)/prefix-${CRT}/${TARGET}"
 FINAL="$(pwd)/${NAME}"
 
 # 日志目录 (供 run_logged 使用, 也供 CI 失败时上传)
-LOG_DIR="$(pwd)/logs"
+LOG_DIR="$(pwd)/logs/${UARCH}-${CRT}"
 mkdir -p "${LOG_DIR}"
 
 get https://github.com/facebook/zstd/releases/download/v${ZSTD_VERSION}/zstd-${ZSTD_VERSION}.tar.gz                  ${ZSTD_SHA256}
@@ -213,6 +219,8 @@ pushd_build "${BUILD}/x-gcc"
   --disable-libstdcxx-pch                \
   --disable-libstdcxx-verbose            \
   --disable-bootstrap                    \
+  CFLAGS="${GCC_OPT_FLAGS}"              \
+  CXXFLAGS="${GCC_OPT_FLAGS}"            \
   LDFLAGS="-static"                      \
   ${EXTRA_GCC_ARGS}
 run_logged "${LOG_DIR}/x-gcc.log" make -j"${JOBS}" all-gcc
@@ -411,8 +419,8 @@ pushd_build "${BUILD}/gcc"
   --disable-win32-registry             \
   ${GCC_ARCH_ARGS}                     \
   ${EXTRA_GCC_ARGS}                    \
-  CFLAGS="-O2"                         \
-  CXXFLAGS="-O2"                       \
+  CFLAGS="${GCC_OPT_FLAGS}"            \
+  CXXFLAGS="${GCC_OPT_FLAGS}"          \
   LDFLAGS="-static"                    \
   --with-gmp="${PREFIX}"               \
   --with-mpfr="${PREFIX}"              \
@@ -452,7 +460,7 @@ pushd_build "${BUILD}/gdb"
   ${GDB_EXTRA}                           \
   CFLAGS="-O2"                           \
   CXXFLAGS="-O2 -D_WIN32_WINNT=0x0A00"   \
-  LDFLAGS="-static -static-libgcc -static-libstdc++"
+  LDFLAGS="-static"
 run_logged "${LOG_DIR}/gdb.log" make -j"${JOBS}"
 # 不依赖 .libs 目录, 直接从构建树中查找
 find . \( -name 'gdb.exe' -o -name 'gdbserver.exe' \) -print0 | \
@@ -543,7 +551,7 @@ if [[ -v GITHUB_OUTPUT ]]; then
   echo "GDB_VERSION=${GDB_VERSION}"             >>"${GITHUB_OUTPUT}"
   echo "BINUTILS_VERSION=${BINUTILS_VERSION}"   >>"${GITHUB_OUTPUT}"
   echo "MAKE_VERSION=${MAKE_VERSION}"           >>"${GITHUB_OUTPUT}"
-  echo "ARCH=${ARCH}"                           >>"${GITHUB_OUTPUT}"
+  echo "UARCH=${UARCH}"                         >>"${GITHUB_OUTPUT}"
   echo "CRT=${CRT}"                             >>"${GITHUB_OUTPUT}"
   echo "ARCHIVE_NAME=${NAME}-v2.7z"             >>"${GITHUB_OUTPUT}"
 fi
