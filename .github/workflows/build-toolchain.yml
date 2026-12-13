@@ -18,11 +18,12 @@ jobs:
   build:
     runs-on: ubuntu-26.04
     timeout-minutes: 360
+
     strategy:
       fail-fast: false
       matrix:
-        arch: [x86_64]
         crt: [ucrt]
+        uarch: [v2, v3]
 
     steps:
       - name: checkout
@@ -52,20 +53,19 @@ jobs:
             g++
 
       - name: build
-        run: ./build.sh ${{ matrix.arch }} ${{ matrix.crt }}
+        run: ./build.sh ${{ matrix.crt }} ${{ matrix.uarch }}
 
       - name: upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: toolchain-${{ matrix.arch }}-${{ matrix.crt }}
+          name: toolchain-${{ matrix.uarch }}-${{ matrix.crt }}
           path: ./*.7z
           retention-days: 1
 
-      - name: upload logs on failure
-        if: failure()
+      - name: upload logs
         uses: actions/upload-artifact@v4
         with:
-          name: build-logs-${{ matrix.arch }}-${{ matrix.crt }}
+          name: build-logs-${{ matrix.uarch }}-${{ matrix.crt }}
           path: logs/
           retention-days: 7
 
