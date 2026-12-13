@@ -455,7 +455,8 @@ pushd_build "${BUILD}/gdb"
   LDFLAGS="-static -static-libgcc -static-libstdc++"
 run_logged "${LOG_DIR}/gdb.log" make -j"${JOBS}"
 # 不依赖 .libs 目录, 直接从构建树中查找
-find . -name 'gdb.exe' -o -name 'gdbserver.exe' | xargs -r -I{} cp {} "${FINAL}/bin/"
+find . \( -name 'gdb.exe' -o -name 'gdbserver.exe' \) -print0 | \
+  xargs -0 -r -I{} cp {} "${FINAL}/bin/"
 popd
 
 pushd_build "${BUILD}/make"
