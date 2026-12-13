@@ -542,7 +542,7 @@ SEVENZ="$(command -v 7zr || command -v 7za || command -v 7zz || command -v 7z ||
 if [ -z "${SEVENZ}" ]; then
   echo "7z/7za/7zr/7zz not found, skipping archive creation" >&2
 else
-  "${SEVENZ}" a -mx9 -mqs=on -mmt=on "${OUTPUT}/${NAME}-v2.7z" "${FINAL}"
+  "${SEVENZ}" a -mx9 -mqs=on -mmt=on "${OUTPUT}/${NAME}.7z" "${FINAL}"
 fi
 
 if [[ -v GITHUB_OUTPUT ]]; then
