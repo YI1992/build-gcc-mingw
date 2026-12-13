@@ -453,7 +453,7 @@ pushd_build "${BUILD}/gdb"
   ${GDB_EXTRA}                           \
   CFLAGS="-O2"                           \
   CXXFLAGS="-O2 -D_WIN32_WINNT=0x0A00"   \
-  LDFLAGS="-static"
+  LDFLAGS="-static -static-libgcc -static-libstdc++"
 make -j"${JOBS}"
 # 不依赖 .libs 目录, 直接从构建树中查找
 find . -name 'gdb.exe' -o -name 'gdbserver.exe' | xargs -r -I{} cp {} "${FINAL}/bin/"
