@@ -115,6 +115,19 @@ function pushd_build()
   mkdir -p "$1" && pushd "$1"
 }
 
+# 运行命令并把输出写入日志；失败时打印日志尾部并退出
+function run_logged()
+{
+  local log="$1"; shift
+  echo ">>> $* (log: ${log})"
+  if ! "$@" >"${log}" 2>&1; then
+    echo "!!! failed: $*" >&2
+    echo "----- tail of ${log} -----" >&2
+    tail -n 100 "${log}" >&2
+    exit 1
+  fi
+}
+
 # by default place output in current folder
 OUTPUT="${OUTPUT:-$(pwd)}"
 
@@ -133,6 +146,10 @@ PREFIX="$(pwd)/prefix-${CRT}/${TARGET}"
 # final installation folder
 FINAL="$(pwd)/${NAME}"
 
+# 日志目录 (供 run_logged 使用, 也供 CI 失败时上传)
+LOG_DIR="$(pwd)/logs"
+mkdir -p "${LOG_DIR}"
+
 get https://github.com/facebook/zstd/releases/download/v${ZSTD_VERSION}/zstd-${ZSTD_VERSION}.tar.gz                  ${ZSTD_SHA256}
 get https://ftp.gnu.org/gnu/gmp/gmp-${GMP_VERSION}.tar.xz                                                            ${GMP_SHA256}
 get https://ftp.gnu.org/gnu/mpfr/mpfr-${MPFR_VERSION}.tar.xz                                                         ${MPFR_SHA256}
@@ -148,7 +165,6 @@ get https://ftp.gnu.org/gnu/make/make-${MAKE_VERSION}.tar.gz                    
 get https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}.tar.gz               ${CMAKE_SHA256}
 get https://github.com/ninja-build/ninja/archive/refs/tags/v${NINJA_VERSION}.tar.gz                                  ${NINJA_SHA256}
 
-echo "building x-binutils"
 pushd_build "${BUILD}/x-binutils"
 "${SOURCE}/binutils-${BINUTILS_VERSION}/configure" \
   --prefix="${BOOTSTRAP}"                        \
@@ -161,23 +177,21 @@ pushd_build "${BUILD}/x-binutils"
   --disable-multilib                             \
   --disable-werror                               \
   LDFLAGS="-static"
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/x-binutils.log" make -j"${JOBS}"
 make install
 popd
 
-echo "building x-mingw-w64-headers"
 pushd_build "${BUILD}/x-mingw-w64-headers"
 "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-headers/configure" \
   --prefix="${BOOTSTRAP}"                                           \
   --host="${TARGET}"                                                \
   --with-default-win32-winnt=0x0A00                                 \
   ${EXTRA_CRT_ARGS}
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/x-mingw-w64-headers.log" make -j"${JOBS}"
 make install
 ln -sTf "${BOOTSTRAP}" "${BOOTSTRAP}/mingw"
 popd
 
-echo "building x-gcc"
 pushd_build "${BUILD}/x-gcc"
 "${SOURCE}/gcc-${GCC_VERSION}/configure" \
   --prefix="${BOOTSTRAP}"                \
@@ -201,13 +215,12 @@ pushd_build "${BUILD}/x-gcc"
   --disable-bootstrap                    \
   LDFLAGS="-static"                      \
   ${EXTRA_GCC_ARGS}
-make -j"${JOBS}" all-gcc
+run_logged "${LOG_DIR}/x-gcc.log" make -j"${JOBS}" all-gcc
 make install-gcc
 popd
 
 export PATH="${BOOTSTRAP}/bin:${PATH}"
 
-echo "building x-mingw-w64-crt"
 pushd_build "${BUILD}/x-mingw-w64-crt"
 "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure" \
   --prefix="${BOOTSTRAP}"                                       \
@@ -217,11 +230,10 @@ pushd_build "${BUILD}/x-mingw-w64-crt"
   LDFLAGS="-static"                                             \
   --enable-warnings=0                                           \
   ${EXTRA_CRT_ARGS}
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/x-mingw-w64-crt.log" make -j"${JOBS}"
 make install
 popd
 
-echo "building x-winpthreads"
 pushd_build "${BUILD}/x-mingw-w64-winpthreads"
 # 注意: winpthreads 的 configure 不认识 --with-default-msvcrt, 不传 EXTRA_CRT_ARGS
 "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-libraries/winpthreads/configure" \
@@ -232,17 +244,15 @@ pushd_build "${BUILD}/x-mingw-w64-winpthreads"
   --enable-static                            \
   --disable-shared                           \
   LDFLAGS="-static"
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/x-mingw-w64-winpthreads.log" make -j"${JOBS}"
 make install
 popd
 
-echo "building x-gcc"
 pushd "${BUILD}/x-gcc"
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/x-gcc-all.log" make -j"${JOBS}"
 make install
 popd
 
-echo "building zstd"
 pushd_build "${BUILD}/zstd"
 cmake "${SOURCE}/zstd-${ZSTD_VERSION}/build/cmake" \
   -G Ninja                                       \
@@ -259,11 +269,10 @@ cmake "${SOURCE}/zstd-${ZSTD_VERSION}/build/cmake" \
   -DZSTD_BUILD_PROGRAMS=OFF                      \
   -DZSTD_BUILD_CONTRIB=OFF                       \
   -DZSTD_BUILD_TESTS=OFF
-ninja -j"${JOBS}"
+run_logged "${LOG_DIR}/zstd.log" ninja -j"${JOBS}"
 ninja install
 popd
 
-echo "building gmp"
 pushd_build "${BUILD}/gmp"
 "${SOURCE}/gmp-${GMP_VERSION}/configure" \
   --prefix="${PREFIX}"                   \
@@ -274,11 +283,10 @@ pushd_build "${BUILD}/gmp"
   CC="${TARGET}-gcc"                     \
   LDFLAGS="-static"                      \
   CFLAGS="-O2 -std=gnu17"
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/gmp.log" make -j"${JOBS}"
 make install
 popd
 
-echo "building mpfr"
 pushd_build "${BUILD}/mpfr"
 "${SOURCE}/mpfr-${MPFR_VERSION}/configure" \
   --prefix="${PREFIX}"                     \
@@ -287,11 +295,10 @@ pushd_build "${BUILD}/mpfr"
   --enable-static                          \
   LDFLAGS="-static"                        \
   --with-gmp-build="${BUILD}/gmp"
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/mpfr.log" make -j"${JOBS}"
 make install
 popd
 
-echo "building mpc"
 pushd_build "${BUILD}/mpc"
 "${SOURCE}/mpc-${MPC_VERSION}/configure" \
   --prefix="${PREFIX}"                   \
@@ -301,11 +308,10 @@ pushd_build "${BUILD}/mpc"
   LDFLAGS="-static"                      \
   --with-gmp="${PREFIX}"                 \
   --with-mpfr="${PREFIX}"
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/mpc.log" make -j"${JOBS}"
 make install
 popd
 
-echo "building isl"
 pushd_build "${BUILD}/isl"
 "${SOURCE}/isl-${ISL_VERSION}/configure" \
   --prefix="${PREFIX}"                   \
@@ -314,11 +320,10 @@ pushd_build "${BUILD}/isl"
   --enable-static                        \
   LDFLAGS="-static"                      \
   --with-gmp-prefix="${PREFIX}"
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/isl.log" make -j"${JOBS}"
 make install
 popd
 
-echo "building expat"
 pushd_build "${BUILD}/expat"
 "${SOURCE}/expat-${EXPAT_VERSION}/configure" \
   --prefix="${PREFIX}"                       \
@@ -328,11 +333,10 @@ pushd_build "${BUILD}/expat"
   --without-examples                         \
   --without-tests                            \
   LDFLAGS="-static"
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/expat.log" make -j"${JOBS}"
 make install
 popd
 
-echo "building binutils"
 pushd_build "${BUILD}/binutils"
 "${SOURCE}/binutils-${BINUTILS_VERSION}/configure" \
   --prefix="${FINAL}"                              \
@@ -353,23 +357,21 @@ pushd_build "${BUILD}/binutils"
   --with-zstd="${PREFIX}"                        \
   ${BINUTILS_EXTRA}                              \
   LDFLAGS="-static"
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/binutils.log" make -j"${JOBS}"
 make install
 popd
 
-echo "building mingw-w64-headers"
 pushd_build "${BUILD}/mingw-w64-headers"
 "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-headers/configure" \
   --prefix="${FINAL}/${TARGET}"                                   \
   --host="${TARGET}"                                              \
   --with-default-win32-winnt=0x0A00                               \
   ${EXTRA_CRT_ARGS}
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/mingw-w64-headers.log" make -j"${JOBS}"
 make install
 ln -sTf "${FINAL}/${TARGET}" "${FINAL}/mingw"
 popd
 
-echo "building mingw-w64-crt"
 pushd_build "${BUILD}/mingw-w64-crt"
 "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure" \
   --prefix="${FINAL}/${TARGET}"                               \
@@ -379,11 +381,10 @@ pushd_build "${BUILD}/mingw-w64-crt"
   --enable-warnings=0                                         \
   LDFLAGS="-static"                                           \
   ${EXTRA_CRT_ARGS}
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/mingw-w64-crt.log" make -j"${JOBS}"
 make install
 popd
 
-echo "building gcc"
 pushd_build "${BUILD}/gcc"
 "${SOURCE}/gcc-${GCC_VERSION}/configure" \
   --prefix="${FINAL}"                  \
@@ -418,11 +419,10 @@ pushd_build "${BUILD}/gcc"
   --with-mpc="${PREFIX}"               \
   --with-isl="${PREFIX}"               \
   --with-zstd="${PREFIX}"
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/gcc.log" make -j"${JOBS}"
 make install
 popd
 
-echo "building winpthreads"
 pushd_build "${BUILD}/mingw-w64-winpthreads"
 "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-libraries/winpthreads/configure" \
   --prefix="${FINAL}/${TARGET}"            \
@@ -432,11 +432,10 @@ pushd_build "${BUILD}/mingw-w64-winpthreads"
   --disable-shared                         \
   --enable-static                          \
   LDFLAGS="-static"
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/mingw-w64-winpthreads.log" make -j"${JOBS}"
 make install
 popd
 
-echo "building gdb"
 pushd_build "${BUILD}/gdb"
 "${SOURCE}/gdb-${GDB_VERSION}/configure" \
   --prefix="${FINAL}"                    \
@@ -454,12 +453,11 @@ pushd_build "${BUILD}/gdb"
   CFLAGS="-O2"                           \
   CXXFLAGS="-O2 -D_WIN32_WINNT=0x0A00"   \
   LDFLAGS="-static -static-libgcc -static-libstdc++"
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/gdb.log" make -j"${JOBS}"
 # 不依赖 .libs 目录, 直接从构建树中查找
 find . -name 'gdb.exe' -o -name 'gdbserver.exe' | xargs -r -I{} cp {} "${FINAL}/bin/"
 popd
 
-echo "building make"
 pushd_build "${BUILD}/make"
 "${SOURCE}/make-${MAKE_VERSION}/configure" \
   --prefix="${FINAL}"                      \
@@ -470,13 +468,13 @@ pushd_build "${BUILD}/make"
   --enable-case-insensitive-file-system    \
   LDFLAGS="-static"                        \
   CFLAGS="-O2 -std=gnu17"
-make -j"${JOBS}"
+run_logged "${LOG_DIR}/make.log" make -j"${JOBS}"
 make install
 popd
 
-echo "building cmake"
 pushd_build "${BUILD}/cmake"
-cmake "${SOURCE}/cmake-${CMAKE_VERSION}"         \
+run_logged "${LOG_DIR}/cmake-configure.log" \
+  cmake "${SOURCE}/cmake-${CMAKE_VERSION}"       \
   -G Ninja                                       \
   -DCMAKE_BUILD_TYPE=Release                     \
   -DCMAKE_SYSTEM_NAME=Windows                    \
@@ -491,22 +489,22 @@ cmake "${SOURCE}/cmake-${CMAKE_VERSION}"         \
   -DCMAKE_EXE_LINKER_FLAGS="-s"                  \
   -DCMAKE_BOOTSTRAP=ON                           \
   -DBUILD_TESTING=OFF
-ninja -j"${JOBS}"
-ninja install
+run_logged "${LOG_DIR}/cmake-build.log" ninja -j"${JOBS}"
+run_logged "${LOG_DIR}/cmake-install.log" ninja install
 popd
 
-echo "building ninja"
 pushd_build "${BUILD}/ninja"
-cmake "${SOURCE}/ninja-${NINJA_VERSION}"        \
-  -G Ninja                                      \
-  -DCMAKE_BUILD_TYPE=Release                    \
-  -DCMAKE_SYSTEM_NAME=Windows                   \
-  -DCMAKE_INSTALL_PREFIX="${FINAL}"             \
-  -DCMAKE_C_COMPILER="${TARGET}-gcc"            \
-  -DCMAKE_CXX_COMPILER="${TARGET}-g++"          \
-  -DCMAKE_EXE_LINKER_FLAGS="-s"                 \
+run_logged "${LOG_DIR}/ninja-configure.log" \
+  cmake "${SOURCE}/ninja-${NINJA_VERSION}"       \
+  -G Ninja                                       \
+  -DCMAKE_BUILD_TYPE=Release                     \
+  -DCMAKE_SYSTEM_NAME=Windows                    \
+  -DCMAKE_INSTALL_PREFIX="${FINAL}"              \
+  -DCMAKE_C_COMPILER="${TARGET}-gcc"             \
+  -DCMAKE_CXX_COMPILER="${TARGET}-g++"           \
+  -DCMAKE_EXE_LINKER_FLAGS="-s"                  \
   -DBUILD_TESTING=OFF
-ninja -j"${JOBS}"
+run_logged "${LOG_DIR}/ninja-build.log" ninja -j"${JOBS}"
 ninja install
 popd
 
@@ -530,10 +528,10 @@ find "${FINAL}" -type f -name '*.dll' -print0 | \
 
 rm -f "${FINAL}/mingw"
 
-# 优先 7zr, 兼容只装了 7za/7z 的环境
-SEVENZ="$(command -v 7zr || command -v 7za || command -v 7z || true)"
+# 优先 7zr, 兼容只装了 7za/7zz/7z 的环境
+SEVENZ="$(command -v 7zr || command -v 7za || command -v 7zz || command -v 7z || true)"
 if [ -z "${SEVENZ}" ]; then
-  echo "7z/7za/7zr not found, skipping archive creation" >&2
+  echo "7z/7za/7zr/7zz not found, skipping archive creation" >&2
 else
   "${SEVENZ}" a -mx9 -mqs=on -mmt=on "${OUTPUT}/${NAME}-v2.7z" "${FINAL}"
 fi
@@ -546,4 +544,5 @@ if [[ -v GITHUB_OUTPUT ]]; then
   echo "MAKE_VERSION=${MAKE_VERSION}"           >>"${GITHUB_OUTPUT}"
   echo "ARCH=${ARCH}"                           >>"${GITHUB_OUTPUT}"
   echo "CRT=${CRT}"                             >>"${GITHUB_OUTPUT}"
+  echo "ARCHIVE_NAME=${NAME}-v2.7z"             >>"${GITHUB_OUTPUT}"
 fi
