@@ -56,14 +56,14 @@ jobs:
         run: ./build.sh ${{ matrix.crt }} ${{ matrix.uarch }}
 
       - name: upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: toolchain-${{ matrix.uarch }}-${{ matrix.crt }}
           path: ./*.7z
           retention-days: 1
 
       - name: upload logs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-logs-${{ matrix.uarch }}-${{ matrix.crt }}
           path: logs/
