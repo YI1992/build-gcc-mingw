@@ -49,7 +49,7 @@ jobs:
         run: ./build.sh ${{ matrix.arch }} ${{ matrix.crt }}
 
       - name: upload artifacts
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: x86_64-${{ steps.build.outputs.GCC_VERSION }}-${{ steps.build.outputs.MINGW_VERSION }}-posix-seh-ucrt
           path: x86_64-${{ steps.build.outputs.GCC_VERSION }}-${{ steps.build.outputs.MINGW_VERSION }}-posix-seh-ucrt.7z
