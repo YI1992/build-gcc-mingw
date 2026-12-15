@@ -8,6 +8,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/sources.sh"
 
+# 用于 cross 缓存失效校验：sources.sh 或 build.sh 任一改动都会使 id 变化
+CROSS_BUILD_ID="$(cat "${SCRIPT_DIR}/sources.sh" "${SCRIPT_DIR}/build.sh" | sha256sum | cut -d' ' -f1)"
+
 ARCH=x86_64
 CRT=${1:-ucrt}
 UARCH=${2:-v2}
@@ -95,6 +98,22 @@ mkdir -p "${LOG_DIR}"
 
 # 下载并解包全部源码到 SOURCE
 download_all "${SOURCE}"
+
+# ---------------------------------------------------------------------------
+# 阶段 A + B: bootstrap 交叉编译器 + 交叉依赖库
+# 如果已存在且 BUILD_ID 匹配的 cross 产物，则跳过重建（供 CI 缓存复用）
+# ---------------------------------------------------------------------------
+CROSS_STAMP="${PREFIX}/.cross-complete"
+CROSS_READY=0
+if [ -f "${CROSS_STAMP}" ] \
+   && [ "$(cat "${CROSS_STAMP}")" = "${CROSS_BUILD_ID}" ] \
+   && [ -x "${BOOTSTRAP}/bin/${TARGET}-gcc" ] \
+   && [ -d "${PREFIX}/lib" ]; then
+  echo ">>> cross toolchain already built (id match), skipping bootstrap + dependencies"
+  CROSS_READY=1
+fi
+
+if [ "${CROSS_READY}" -eq 0 ]; then
 
 pushd_build "${BUILD}/x-binutils"
 "${SOURCE}/binutils-${BINUTILS_VERSION}/configure" \
@@ -270,6 +289,15 @@ run_logged "${LOG_DIR}/expat.log" make -j"${JOBS}"
 make install
 popd
 
+# 标记 cross 阶段完成（写入 BUILD_ID，供下次校验）
+echo "${CROSS_BUILD_ID}" > "${CROSS_STAMP}"
+echo ">>> cross toolchain build complete"
+
+fi
+
+# ---------------------------------------------------------------------------
+# 阶段 C: final 工具链
+# ---------------------------------------------------------------------------
 pushd_build "${BUILD}/binutils"
 "${SOURCE}/binutils-${BINUTILS_VERSION}/configure" \
   --prefix="${FINAL}"                              \
