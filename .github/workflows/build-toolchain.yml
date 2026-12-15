@@ -41,6 +41,7 @@ jobs:
             libmpfr-dev     \
             libisl-dev      \
             xz-utils        \
+            bzip2           \
             texinfo         \
             patch           \
             p7zip           \
@@ -51,6 +52,14 @@ jobs:
             m4              \
             gcc             \
             g++
+
+      - name: cache sources
+        uses: actions/cache@v4
+        with:
+          path: source/
+          key: sources-${{ hashFiles('sources.sh') }}
+          restore-keys: |
+            sources-
 
       - name: build
         run: ./build.sh ${{ matrix.crt }} ${{ matrix.uarch }}
@@ -64,6 +73,7 @@ jobs:
 
       - name: upload logs
         uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: build-logs-${{ matrix.uarch }}-${{ matrix.crt }}
           path: logs/
