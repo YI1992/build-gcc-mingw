@@ -99,6 +99,9 @@ mkdir -p "${LOG_DIR}"
 # 下载并解包全部源码到 SOURCE
 download_all "${SOURCE}"
 
+# 无论是否跳过 cross 阶段，交叉编译器都必须在 PATH 中
+export PATH="${BOOTSTRAP}/bin:${PATH}"
+
 # ---------------------------------------------------------------------------
 # 阶段 A + B: bootstrap 交叉编译器 + 交叉依赖库
 # 如果已存在且 BUILD_ID 匹配的 cross 产物，则跳过重建（供 CI 缓存复用）
@@ -170,8 +173,6 @@ pushd_build "${BUILD}/x-gcc"
 run_logged "${LOG_DIR}/x-gcc.log" make -j"${JOBS}" all-gcc
 make install-gcc
 popd
-
-export PATH="${BOOTSTRAP}/bin:${PATH}"
 
 pushd_build "${BUILD}/x-mingw-w64-crt"
 "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure" \
