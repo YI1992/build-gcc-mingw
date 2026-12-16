@@ -69,6 +69,20 @@ GCC_OPT_FLAGS=${GCC_OPT_FLAGS}
 EOF
 )"
 
+# ---------------------------------------------------------------------------
+# 工具软件缓存 key：只包含 GDB/CMake/Ninja/Make 的版本和影响其产物的参数
+# 核心组件变化不影响此 key
+# ---------------------------------------------------------------------------
+TOOLS_BUILD_ID="$(cat <<EOF | sha256sum | cut -d' ' -f1
+GDB=${GDB_VERSION}
+CMAKE=${CMAKE_VERSION}
+NINJA=${NINJA_VERSION}
+MAKE=${MAKE_VERSION}
+CRT=${CRT}
+UARCH=${UARCH}
+EOF
+)"
+
 NAME=${ARCH}-${GCC_VERSION}-${MINGW_VERSION}-posix-seh-${CRT}-${UARCH}
 TARGET=${ARCH}-w64-mingw32
 
@@ -121,7 +135,6 @@ export PATH="${BOOTSTRAP}/bin:${PATH}"
 
 # ---------------------------------------------------------------------------
 # 阶段 A + B: bootstrap 交叉编译器 + 交叉依赖库
-# 如果已存在且 CORE_BUILD_ID 匹配的 cross 产物，则跳过重建（供 CI 缓存复用）
 # ---------------------------------------------------------------------------
 CROSS_STAMP="${PREFIX}/.cross-complete"
 CROSS_READY=0
@@ -315,10 +328,35 @@ fi
 
 # ---------------------------------------------------------------------------
 # 阶段 C 核心部分: final binutils / mingw headers+crt / gcc / winpthreads
-# 如果已存在且 CORE_BUILD_ID 匹配的 final core 产物，则跳过
 # ---------------------------------------------------------------------------
 FINAL_CORE_STAMP="${FINAL}/.final-core-complete"
 FINAL_CORE_READY=0
+
+# ---- 调试输出：确认 FINAL 目录、stamp 和 gcc 状态 ----
+echo ">>> CORE_BUILD_ID=${CORE_BUILD_ID}"
+echo ">>> FINAL=${FINAL}"
+if [ -d "${FINAL}" ]; then
+  echo ">>> FINAL dir exists"
+else
+  echo ">>> FINAL dir NOT FOUND"
+fi
+if [ -f "${FINAL_CORE_STAMP}" ]; then
+  echo ">>> FINAL_CORE_STAMP exists, content=$(cat "${FINAL_CORE_STAMP}")"
+  if [ "$(cat "${FINAL_CORE_STAMP}")" = "${CORE_BUILD_ID}" ]; then
+    echo ">>> FINAL_CORE_STAMP content matches CORE_BUILD_ID"
+  else
+    echo ">>> FINAL_CORE_STAMP content MISMATCH"
+  fi
+else
+  echo ">>> FINAL_CORE_STAMP NOT FOUND"
+fi
+if [ -x "${FINAL}/bin/${TARGET}-gcc" ]; then
+  echo ">>> FINAL bin/${TARGET}-gcc exists and is executable"
+else
+  echo ">>> FINAL bin/${TARGET}-gcc NOT FOUND or not executable"
+fi
+# ---- 调试输出结束 ----
+
 if [ -f "${FINAL_CORE_STAMP}" ] \
    && [ "$(cat "${FINAL_CORE_STAMP}")" = "${CORE_BUILD_ID}" ] \
    && [ -x "${FINAL}/bin/${TARGET}-gcc" ]; then
@@ -435,8 +473,34 @@ fi
 
 # ---------------------------------------------------------------------------
 # 阶段 C 工具部分: GDB / Make / CMake / Ninja
-# 每次都构建，不受缓存影响
+# 工具软件版本不变时跳过，版本变化时重建
 # ---------------------------------------------------------------------------
+TOOLS_STAMP="${FINAL}/.tools-complete"
+TOOLS_READY=0
+
+# ---- 调试输出：确认 tools stamp 状态 ----
+echo ">>> TOOLS_BUILD_ID=${TOOLS_BUILD_ID}"
+if [ -f "${TOOLS_STAMP}" ]; then
+  echo ">>> TOOLS_STAMP exists, content=$(cat "${TOOLS_STAMP}")"
+  if [ "$(cat "${TOOLS_STAMP}")" = "${TOOLS_BUILD_ID}" ]; then
+    echo ">>> TOOLS_STAMP content matches TOOLS_BUILD_ID"
+  else
+    echo ">>> TOOLS_STAMP content MISMATCH"
+  fi
+else
+  echo ">>> TOOLS_STAMP NOT FOUND"
+fi
+# ---- 调试输出结束 ----
+
+if [ -f "${TOOLS_STAMP}" ] \
+   && [ "$(cat "${TOOLS_STAMP}")" = "${TOOLS_BUILD_ID}" ] \
+   && [ -x "${FINAL}/bin/${TARGET}-gdb.exe" ]; then
+  echo ">>> tools already built (tools id match), skipping gdb/make/cmake/ninja"
+  TOOLS_READY=1
+fi
+
+if [ "${TOOLS_READY}" -eq 0 ]; then
+
 pushd_build "${BUILD}/gdb"
 "${SOURCE}/gdb-${GDB_VERSION}/configure" \
   --prefix="${FINAL}"                    \
@@ -510,6 +574,15 @@ run_logged "${LOG_DIR}/ninja-build.log" ninja -j"${JOBS}"
 run_logged "${LOG_DIR}/ninja-install.log" ninja install
 popd
 
+# 标记 tools 完成（写入 TOOLS_BUILD_ID，供下次校验）
+echo "${TOOLS_BUILD_ID}" > "${TOOLS_STAMP}"
+echo ">>> tools build complete"
+
+fi
+
+# ---------------------------------------------------------------------------
+# 清理与打包
+# ---------------------------------------------------------------------------
 # 有意保留 target-prefixed 的 binutils 包装 (如 ${TARGET}-ld 等),
 # 仅删除不需要的 ld.bfd.exe 副本
 rm -rf "${FINAL}/bin/ld.bfd.exe" "${FINAL}/${TARGET}/bin/ld.bfd.exe"
