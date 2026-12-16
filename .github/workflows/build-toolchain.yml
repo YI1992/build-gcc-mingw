@@ -59,8 +59,8 @@ jobs:
           path: |
             bootstrap-*/
             prefix-*/
-            x86_64-*-ucrt-v2/
-            x86_64-*-ucrt-v3/
+            x86_64-*-posix-seh-ucrt-v2
+            x86_64-*-posix-seh-ucrt-v3
           key: toolchain-${{ matrix.crt }}-${{ matrix.uarch }}-${{ hashFiles('sources.sh', 'build.sh') }}
           restore-keys: |
             toolchain-${{ matrix.crt }}-${{ matrix.uarch }}-
