@@ -53,23 +53,17 @@ jobs:
             gcc             \
             g++
 
-      - name: cache sources
-        uses: actions/cache@v4
-        with:
-          path: source/
-          key: sources-${{ hashFiles('sources.sh') }}
-          restore-keys: |
-            sources-
-
-      - name: cache cross toolchain
+      - name: cache toolchain
         uses: actions/cache@v4
         with:
           path: |
             bootstrap-*/
             prefix-*/
-          key: cross-${{ matrix.crt }}-${{ matrix.uarch }}-${{ hashFiles('sources.sh', 'build.sh') }}
+            x86_64-*-ucrt-v2/
+            x86_64-*-ucrt-v3/
+          key: toolchain-${{ matrix.crt }}-${{ matrix.uarch }}-${{ hashFiles('sources.sh', 'build.sh') }}
           restore-keys: |
-            cross-${{ matrix.crt }}-${{ matrix.uarch }}-
+            toolchain-${{ matrix.crt }}-${{ matrix.uarch }}-
 
       - name: build
         run: ./build.sh ${{ matrix.crt }} ${{ matrix.uarch }}
