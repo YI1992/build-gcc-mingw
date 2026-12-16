@@ -131,7 +131,7 @@ pushd_build "${BUILD}/x-binutils"
   --disable-werror                               \
   LDFLAGS="-static"
 run_logged "${LOG_DIR}/x-binutils.log" make -j"${JOBS}"
-make install
+run_logged "${LOG_DIR}/x-binutils-install.log" make install
 popd
 
 pushd_build "${BUILD}/x-mingw-w64-headers"
@@ -140,8 +140,8 @@ pushd_build "${BUILD}/x-mingw-w64-headers"
   --host="${TARGET}"                                                \
   --with-default-win32-winnt=0x0A00                                 \
   ${EXTRA_CRT_ARGS}
-run_logged "${LOG_DIR}/x-mingw-w64-headers.log" make -j"${JOBS}"
-make install
+run_logged "${LOG_DIR}/x-headers.log" make -j"${JOBS}"
+run_logged "${LOG_DIR}/x-headers-install.log" make install
 ln -sTf "${BOOTSTRAP}" "${BOOTSTRAP}/mingw"
 popd
 
@@ -171,7 +171,7 @@ pushd_build "${BUILD}/x-gcc"
   LDFLAGS="-static"                      \
   ${EXTRA_GCC_ARGS}
 run_logged "${LOG_DIR}/x-gcc.log" make -j"${JOBS}" all-gcc
-make install-gcc
+run_logged "${LOG_DIR}/x-gcc-install-gcc.log" make install-gcc
 popd
 
 pushd_build "${BUILD}/x-mingw-w64-crt"
@@ -183,8 +183,8 @@ pushd_build "${BUILD}/x-mingw-w64-crt"
   LDFLAGS="-static"                                             \
   --enable-warnings=0                                           \
   ${EXTRA_CRT_ARGS}
-run_logged "${LOG_DIR}/x-mingw-w64-crt.log" make -j"${JOBS}"
-make install
+run_logged "${LOG_DIR}/x-crt.log" make -j"${JOBS}"
+run_logged "${LOG_DIR}/x-crt-install.log" make install
 popd
 
 pushd_build "${BUILD}/x-mingw-w64-winpthreads"
@@ -197,13 +197,13 @@ pushd_build "${BUILD}/x-mingw-w64-winpthreads"
   --enable-static                            \
   --disable-shared                           \
   LDFLAGS="-static"
-run_logged "${LOG_DIR}/x-mingw-w64-winpthreads.log" make -j"${JOBS}"
-make install
+run_logged "${LOG_DIR}/x-winpthreads.log" make -j"${JOBS}"
+run_logged "${LOG_DIR}/x-winpthreads-install.log" make install
 popd
 
 pushd "${BUILD}/x-gcc"
 run_logged "${LOG_DIR}/x-gcc-all.log" make -j"${JOBS}"
-make install
+run_logged "${LOG_DIR}/x-gcc-all-install.log" make install
 popd
 
 pushd_build "${BUILD}/zstd"
@@ -223,7 +223,7 @@ cmake "${SOURCE}/zstd-${ZSTD_VERSION}/build/cmake" \
   -DZSTD_BUILD_CONTRIB=OFF                       \
   -DZSTD_BUILD_TESTS=OFF
 run_logged "${LOG_DIR}/zstd.log" ninja -j"${JOBS}"
-ninja install
+run_logged "${LOG_DIR}/zstd-install.log" ninja install
 popd
 
 pushd_build "${BUILD}/gmp"
@@ -237,7 +237,7 @@ pushd_build "${BUILD}/gmp"
   LDFLAGS="-static"                      \
   CFLAGS="-O2 -std=gnu17"
 run_logged "${LOG_DIR}/gmp.log" make -j"${JOBS}"
-make install
+run_logged "${LOG_DIR}/gmp-install.log" make install
 popd
 
 pushd_build "${BUILD}/mpfr"
@@ -249,7 +249,7 @@ pushd_build "${BUILD}/mpfr"
   LDFLAGS="-static"                        \
   --with-gmp-build="${BUILD}/gmp"
 run_logged "${LOG_DIR}/mpfr.log" make -j"${JOBS}"
-make install
+run_logged "${LOG_DIR}/mpfr-install.log" make install
 popd
 
 pushd_build "${BUILD}/mpc"
@@ -262,7 +262,7 @@ pushd_build "${BUILD}/mpc"
   --with-gmp="${PREFIX}"                 \
   --with-mpfr="${PREFIX}"
 run_logged "${LOG_DIR}/mpc.log" make -j"${JOBS}"
-make install
+run_logged "${LOG_DIR}/mpc-install.log" make install
 popd
 
 pushd_build "${BUILD}/isl"
@@ -274,7 +274,7 @@ pushd_build "${BUILD}/isl"
   LDFLAGS="-static"                      \
   --with-gmp-prefix="${PREFIX}"
 run_logged "${LOG_DIR}/isl.log" make -j"${JOBS}"
-make install
+run_logged "${LOG_DIR}/isl-install.log" make install
 popd
 
 pushd_build "${BUILD}/expat"
@@ -287,7 +287,7 @@ pushd_build "${BUILD}/expat"
   --without-tests                            \
   LDFLAGS="-static"
 run_logged "${LOG_DIR}/expat.log" make -j"${JOBS}"
-make install
+run_logged "${LOG_DIR}/expat-install.log" make install
 popd
 
 # 标记 cross 阶段完成（写入 BUILD_ID，供下次校验）
@@ -320,7 +320,7 @@ pushd_build "${BUILD}/binutils"
   ${BINUTILS_EXTRA}                              \
   LDFLAGS="-static"
 run_logged "${LOG_DIR}/binutils.log" make -j"${JOBS}"
-make install
+run_logged "${LOG_DIR}/binutils-install.log" make install
 popd
 
 pushd_build "${BUILD}/mingw-w64-headers"
@@ -329,8 +329,8 @@ pushd_build "${BUILD}/mingw-w64-headers"
   --host="${TARGET}"                                              \
   --with-default-win32-winnt=0x0A00                               \
   ${EXTRA_CRT_ARGS}
-run_logged "${LOG_DIR}/mingw-w64-headers.log" make -j"${JOBS}"
-make install
+run_logged "${LOG_DIR}/headers.log" make -j"${JOBS}"
+run_logged "${LOG_DIR}/headers-install.log" make install
 ln -sTf "${FINAL}/${TARGET}" "${FINAL}/mingw"
 popd
 
@@ -343,8 +343,8 @@ pushd_build "${BUILD}/mingw-w64-crt"
   --enable-warnings=0                                         \
   LDFLAGS="-static"                                           \
   ${EXTRA_CRT_ARGS}
-run_logged "${LOG_DIR}/mingw-w64-crt.log" make -j"${JOBS}"
-make install
+run_logged "${LOG_DIR}/crt.log" make -j"${JOBS}"
+run_logged "${LOG_DIR}/crt-install.log" make install
 popd
 
 pushd_build "${BUILD}/gcc"
@@ -382,7 +382,7 @@ pushd_build "${BUILD}/gcc"
   --with-isl="${PREFIX}"               \
   --with-zstd="${PREFIX}"
 run_logged "${LOG_DIR}/gcc.log" make -j"${JOBS}"
-make install
+run_logged "${LOG_DIR}/gcc-install.log" make install
 popd
 
 pushd_build "${BUILD}/mingw-w64-winpthreads"
@@ -394,8 +394,8 @@ pushd_build "${BUILD}/mingw-w64-winpthreads"
   --disable-shared                         \
   --enable-static                          \
   LDFLAGS="-static"
-run_logged "${LOG_DIR}/mingw-w64-winpthreads.log" make -j"${JOBS}"
-make install
+run_logged "${LOG_DIR}/winpthreads.log" make -j"${JOBS}"
+run_logged "${LOG_DIR}/winpthreads-install.log" make install
 popd
 
 pushd_build "${BUILD}/gdb"
@@ -432,7 +432,7 @@ pushd_build "${BUILD}/make"
   LDFLAGS="-static"                        \
   CFLAGS="-O2 -std=gnu17"
 run_logged "${LOG_DIR}/make.log" make -j"${JOBS}"
-make install
+run_logged "${LOG_DIR}/make-install.log" make install
 popd
 
 pushd_build "${BUILD}/cmake"
@@ -468,7 +468,7 @@ run_logged "${LOG_DIR}/ninja-configure.log" \
   -DCMAKE_EXE_LINKER_FLAGS="-s"                  \
   -DBUILD_TESTING=OFF
 run_logged "${LOG_DIR}/ninja-build.log" ninja -j"${JOBS}"
-ninja install
+run_logged "${LOG_DIR}/ninja-install.log" ninja install
 popd
 
 # 有意保留 target-prefixed 的 binutils 包装 (如 ${TARGET}-ld 等),
