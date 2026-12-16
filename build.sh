@@ -8,9 +8,6 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/sources.sh"
 
-# 用于 cross 缓存失效校验：sources.sh 或 build.sh 任一改动都会使 id 变化
-CROSS_BUILD_ID="$(cat "${SCRIPT_DIR}/sources.sh" "${SCRIPT_DIR}/build.sh" | sha256sum | cut -d' ' -f1)"
-
 ARCH=x86_64
 CRT=${1:-ucrt}
 UARCH=${2:-v2}
@@ -51,6 +48,26 @@ else
   echo "Unsupported UARCH: ${UARCH} (use v2|v3)" >&2
   exit 1
 fi
+
+# ---------------------------------------------------------------------------
+# 核心组件缓存 key：只包含核心组件版本和影响 core 产物的参数
+# GDB/CMake/Ninja/Make 的版本变化不影响此 key
+# ---------------------------------------------------------------------------
+CORE_BUILD_ID="$(cat <<EOF | sha256sum | cut -d' ' -f1
+GCC=${GCC_VERSION}
+BINUTILS=${BINUTILS_VERSION}
+MINGW=${MINGW_VERSION}
+GMP=${GMP_VERSION}
+MPFR=${MPFR_VERSION}
+MPC=${MPC_VERSION}
+ISL=${ISL_VERSION}
+ZSTD=${ZSTD_VERSION}
+EXPAT=${EXPAT_VERSION}
+CRT=${CRT}
+UARCH=${UARCH}
+GCC_OPT_FLAGS=${GCC_OPT_FLAGS}
+EOF
+)"
 
 NAME=${ARCH}-${GCC_VERSION}-${MINGW_VERSION}-posix-seh-${CRT}-${UARCH}
 TARGET=${ARCH}-w64-mingw32
@@ -104,15 +121,15 @@ export PATH="${BOOTSTRAP}/bin:${PATH}"
 
 # ---------------------------------------------------------------------------
 # 阶段 A + B: bootstrap 交叉编译器 + 交叉依赖库
-# 如果已存在且 BUILD_ID 匹配的 cross 产物，则跳过重建（供 CI 缓存复用）
+# 如果已存在且 CORE_BUILD_ID 匹配的 cross 产物，则跳过重建（供 CI 缓存复用）
 # ---------------------------------------------------------------------------
 CROSS_STAMP="${PREFIX}/.cross-complete"
 CROSS_READY=0
 if [ -f "${CROSS_STAMP}" ] \
-   && [ "$(cat "${CROSS_STAMP}")" = "${CROSS_BUILD_ID}" ] \
+   && [ "$(cat "${CROSS_STAMP}")" = "${CORE_BUILD_ID}" ] \
    && [ -x "${BOOTSTRAP}/bin/${TARGET}-gcc" ] \
    && [ -d "${PREFIX}/lib" ]; then
-  echo ">>> cross toolchain already built (id match), skipping bootstrap + dependencies"
+  echo ">>> cross toolchain already built (core id match), skipping bootstrap + dependencies"
   CROSS_READY=1
 fi
 
@@ -290,15 +307,27 @@ run_logged "${LOG_DIR}/expat.log" make -j"${JOBS}"
 run_logged "${LOG_DIR}/expat-install.log" make install
 popd
 
-# 标记 cross 阶段完成（写入 BUILD_ID，供下次校验）
-echo "${CROSS_BUILD_ID}" > "${CROSS_STAMP}"
+# 标记 cross 阶段完成（写入 CORE_BUILD_ID，供下次校验）
+echo "${CORE_BUILD_ID}" > "${CROSS_STAMP}"
 echo ">>> cross toolchain build complete"
 
 fi
 
 # ---------------------------------------------------------------------------
-# 阶段 C: final 工具链
+# 阶段 C 核心部分: final binutils / mingw headers+crt / gcc / winpthreads
+# 如果已存在且 CORE_BUILD_ID 匹配的 final core 产物，则跳过
 # ---------------------------------------------------------------------------
+FINAL_CORE_STAMP="${FINAL}/.final-core-complete"
+FINAL_CORE_READY=0
+if [ -f "${FINAL_CORE_STAMP}" ] \
+   && [ "$(cat "${FINAL_CORE_STAMP}")" = "${CORE_BUILD_ID}" ] \
+   && [ -x "${FINAL}/bin/${TARGET}-gcc" ]; then
+  echo ">>> final core already built (core id match), skipping binutils/mingw/gcc"
+  FINAL_CORE_READY=1
+fi
+
+if [ "${FINAL_CORE_READY}" -eq 0 ]; then
+
 pushd_build "${BUILD}/binutils"
 "${SOURCE}/binutils-${BINUTILS_VERSION}/configure" \
   --prefix="${FINAL}"                              \
@@ -398,6 +427,16 @@ run_logged "${LOG_DIR}/winpthreads.log" make -j"${JOBS}"
 run_logged "${LOG_DIR}/winpthreads-install.log" make install
 popd
 
+# 标记 final core 完成（写入 CORE_BUILD_ID，供下次校验）
+echo "${CORE_BUILD_ID}" > "${FINAL_CORE_STAMP}"
+echo ">>> final core build complete"
+
+fi
+
+# ---------------------------------------------------------------------------
+# 阶段 C 工具部分: GDB / Make / CMake / Ninja
+# 每次都构建，不受缓存影响
+# ---------------------------------------------------------------------------
 pushd_build "${BUILD}/gdb"
 "${SOURCE}/gdb-${GDB_VERSION}/configure" \
   --prefix="${FINAL}"                    \
