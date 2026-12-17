@@ -332,40 +332,6 @@ fi
 FINAL_CORE_STAMP="${FINAL}/.final-core-complete"
 FINAL_CORE_READY=0
 
-# ---- 调试输出：确认 FINAL 目录、stamp 和 gcc 状态 ----
-echo ">>> CORE_BUILD_ID=${CORE_BUILD_ID}"
-echo ">>> FINAL=${FINAL}"
-if [ -d "${FINAL}" ]; then
-  echo ">>> FINAL dir exists"
-else
-  echo ">>> FINAL dir NOT FOUND"
-fi
-if [ -f "${FINAL_CORE_STAMP}" ]; then
-  echo ">>> FINAL_CORE_STAMP exists, content=$(cat "${FINAL_CORE_STAMP}")"
-  if [ "$(cat "${FINAL_CORE_STAMP}")" = "${CORE_BUILD_ID}" ]; then
-    echo ">>> FINAL_CORE_STAMP content matches CORE_BUILD_ID"
-  else
-    echo ">>> FINAL_CORE_STAMP content MISMATCH"
-  fi
-else
-  echo ">>> FINAL_CORE_STAMP NOT FOUND"
-fi
-echo ">>> FINAL/bin/ contents:"
-ls -la "${FINAL}/bin/" 2>/dev/null | head -30
-echo ">>> looking for gcc:"
-ls -la "${FINAL}/bin/"*gcc* 2>/dev/null || echo ">>> no gcc found in bin/"
-if [ -x "${FINAL}/bin/${TARGET}-gcc" ]; then
-  echo ">>> FINAL bin/${TARGET}-gcc exists and is executable"
-else
-  echo ">>> FINAL bin/${TARGET}-gcc NOT FOUND or not executable"
-fi
-if [ -x "${FINAL}/bin/${TARGET}-gcc.exe" ]; then
-  echo ">>> FINAL bin/${TARGET}-gcc.exe exists and is executable"
-else
-  echo ">>> FINAL bin/${TARGET}-gcc.exe NOT FOUND or not executable"
-fi
-# ---- 调试输出结束 ----
-
 # 同时接受无后缀和 .exe 后缀的 gcc
 if [ -f "${FINAL_CORE_STAMP}" ] \
    && [ "$(cat "${FINAL_CORE_STAMP}")" = "${CORE_BUILD_ID}" ] \
@@ -487,25 +453,6 @@ fi
 # ---------------------------------------------------------------------------
 TOOLS_STAMP="${FINAL}/.tools-complete"
 TOOLS_READY=0
-
-# ---- 调试输出：确认 tools stamp 状态 ----
-echo ">>> TOOLS_BUILD_ID=${TOOLS_BUILD_ID}"
-if [ -f "${TOOLS_STAMP}" ]; then
-  echo ">>> TOOLS_STAMP exists, content=$(cat "${TOOLS_STAMP}")"
-  if [ "$(cat "${TOOLS_STAMP}")" = "${TOOLS_BUILD_ID}" ]; then
-    echo ">>> TOOLS_STAMP content matches TOOLS_BUILD_ID"
-  else
-    echo ">>> TOOLS_STAMP content MISMATCH"
-  fi
-else
-  echo ">>> TOOLS_STAMP NOT FOUND"
-fi
-if [ -x "${FINAL}/bin/gdb.exe" ]; then
-  echo ">>> FINAL bin/gdb.exe exists and is executable"
-else
-  echo ">>> FINAL bin/gdb.exe NOT FOUND or not executable"
-fi
-# ---- 调试输出结束 ----
 
 if [ -f "${TOOLS_STAMP}" ] \
    && [ "$(cat "${TOOLS_STAMP}")" = "${TOOLS_BUILD_ID}" ] \
