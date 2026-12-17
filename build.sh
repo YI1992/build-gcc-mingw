@@ -500,16 +500,16 @@ if [ -f "${TOOLS_STAMP}" ]; then
 else
   echo ">>> TOOLS_STAMP NOT FOUND"
 fi
-if [ -x "${FINAL}/bin/${TARGET}-gdb.exe" ]; then
-  echo ">>> FINAL bin/${TARGET}-gdb.exe exists and is executable"
+if [ -x "${FINAL}/bin/gdb.exe" ]; then
+  echo ">>> FINAL bin/gdb.exe exists and is executable"
 else
-  echo ">>> FINAL bin/${TARGET}-gdb.exe NOT FOUND or not executable"
+  echo ">>> FINAL bin/gdb.exe NOT FOUND or not executable"
 fi
 # ---- 调试输出结束 ----
 
 if [ -f "${TOOLS_STAMP}" ] \
    && [ "$(cat "${TOOLS_STAMP}")" = "${TOOLS_BUILD_ID}" ] \
-   && [ -x "${FINAL}/bin/${TARGET}-gdb.exe" ]; then
+   && [ -x "${FINAL}/bin/gdb.exe" ]; then
   echo ">>> tools already built (tools id match), skipping gdb/make/cmake/ninja"
   TOOLS_READY=1
 fi
