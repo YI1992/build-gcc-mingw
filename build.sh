@@ -350,16 +350,26 @@ if [ -f "${FINAL_CORE_STAMP}" ]; then
 else
   echo ">>> FINAL_CORE_STAMP NOT FOUND"
 fi
+echo ">>> FINAL/bin/ contents:"
+ls -la "${FINAL}/bin/" 2>/dev/null | head -30
+echo ">>> looking for gcc:"
+ls -la "${FINAL}/bin/"*gcc* 2>/dev/null || echo ">>> no gcc found in bin/"
 if [ -x "${FINAL}/bin/${TARGET}-gcc" ]; then
   echo ">>> FINAL bin/${TARGET}-gcc exists and is executable"
 else
   echo ">>> FINAL bin/${TARGET}-gcc NOT FOUND or not executable"
 fi
+if [ -x "${FINAL}/bin/${TARGET}-gcc.exe" ]; then
+  echo ">>> FINAL bin/${TARGET}-gcc.exe exists and is executable"
+else
+  echo ">>> FINAL bin/${TARGET}-gcc.exe NOT FOUND or not executable"
+fi
 # ---- 调试输出结束 ----
 
+# 同时接受无后缀和 .exe 后缀的 gcc
 if [ -f "${FINAL_CORE_STAMP}" ] \
    && [ "$(cat "${FINAL_CORE_STAMP}")" = "${CORE_BUILD_ID}" ] \
-   && [ -x "${FINAL}/bin/${TARGET}-gcc" ]; then
+   && { [ -x "${FINAL}/bin/${TARGET}-gcc" ] || [ -x "${FINAL}/bin/${TARGET}-gcc.exe" ]; }; then
   echo ">>> final core already built (core id match), skipping binutils/mingw/gcc"
   FINAL_CORE_READY=1
 fi
@@ -489,6 +499,11 @@ if [ -f "${TOOLS_STAMP}" ]; then
   fi
 else
   echo ">>> TOOLS_STAMP NOT FOUND"
+fi
+if [ -x "${FINAL}/bin/${TARGET}-gdb.exe" ]; then
+  echo ">>> FINAL bin/${TARGET}-gdb.exe exists and is executable"
+else
+  echo ">>> FINAL bin/${TARGET}-gdb.exe NOT FOUND or not executable"
 fi
 # ---- 调试输出结束 ----
 
