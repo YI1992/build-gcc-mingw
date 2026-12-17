@@ -149,7 +149,8 @@ fi
 if [ "${CROSS_READY}" -eq 0 ]; then
 
 pushd_build "${BUILD}/x-binutils"
-"${SOURCE}/binutils-${BINUTILS_VERSION}/configure" \
+run_logged "${LOG_DIR}/x-binutils-configure.log" \
+  "${SOURCE}/binutils-${BINUTILS_VERSION}/configure" \
   --prefix="${BOOTSTRAP}"                        \
   --with-sysroot="${BOOTSTRAP}"                  \
   --target="${TARGET}"                           \
@@ -165,7 +166,8 @@ run_logged "${LOG_DIR}/x-binutils-install.log" make install
 popd
 
 pushd_build "${BUILD}/x-mingw-w64-headers"
-"${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-headers/configure" \
+run_logged "${LOG_DIR}/x-headers-configure.log" \
+  "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-headers/configure" \
   --prefix="${BOOTSTRAP}"                                           \
   --host="${TARGET}"                                                \
   --with-default-win32-winnt=0x0A00                                 \
@@ -176,7 +178,8 @@ ln -sTf "${BOOTSTRAP}" "${BOOTSTRAP}/mingw"
 popd
 
 pushd_build "${BUILD}/x-gcc"
-"${SOURCE}/gcc-${GCC_VERSION}/configure" \
+run_logged "${LOG_DIR}/x-gcc-configure.log" \
+  "${SOURCE}/gcc-${GCC_VERSION}/configure" \
   --prefix="${BOOTSTRAP}"                \
   --with-sysroot="${BOOTSTRAP}"          \
   --target="${TARGET}"                   \
@@ -205,7 +208,8 @@ run_logged "${LOG_DIR}/x-gcc-install-gcc.log" make install-gcc
 popd
 
 pushd_build "${BUILD}/x-mingw-w64-crt"
-"${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure" \
+run_logged "${LOG_DIR}/x-crt-configure.log" \
+  "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure" \
   --prefix="${BOOTSTRAP}"                                       \
   --with-sysroot="${BOOTSTRAP}"                                 \
   --host="${TARGET}"                                            \
@@ -219,7 +223,8 @@ popd
 
 pushd_build "${BUILD}/x-mingw-w64-winpthreads"
 # 注意: winpthreads 的 configure 不认识 --with-default-msvcrt, 不传 EXTRA_CRT_ARGS
-"${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-libraries/winpthreads/configure" \
+run_logged "${LOG_DIR}/x-winpthreads-configure.log" \
+  "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-libraries/winpthreads/configure" \
   --prefix="${BOOTSTRAP}"                    \
   --with-sysroot="${BOOTSTRAP}"              \
   --host="${TARGET}"                         \
@@ -237,7 +242,8 @@ run_logged "${LOG_DIR}/x-gcc-all-install.log" make install
 popd
 
 pushd_build "${BUILD}/zstd"
-cmake "${SOURCE}/zstd-${ZSTD_VERSION}/build/cmake" \
+run_logged "${LOG_DIR}/zstd-configure.log" \
+  cmake "${SOURCE}/zstd-${ZSTD_VERSION}/build/cmake" \
   -G Ninja                                       \
   -DCMAKE_BUILD_TYPE=Release                     \
   -DCMAKE_SYSTEM_NAME=Windows                    \
@@ -257,7 +263,8 @@ run_logged "${LOG_DIR}/zstd-install.log" ninja install
 popd
 
 pushd_build "${BUILD}/gmp"
-"${SOURCE}/gmp-${GMP_VERSION}/configure" \
+run_logged "${LOG_DIR}/gmp-configure.log" \
+  "${SOURCE}/gmp-${GMP_VERSION}/configure" \
   --prefix="${PREFIX}"                   \
   --host="${TARGET}"                     \
   --disable-shared                       \
@@ -271,7 +278,8 @@ run_logged "${LOG_DIR}/gmp-install.log" make install
 popd
 
 pushd_build "${BUILD}/mpfr"
-"${SOURCE}/mpfr-${MPFR_VERSION}/configure" \
+run_logged "${LOG_DIR}/mpfr-configure.log" \
+  "${SOURCE}/mpfr-${MPFR_VERSION}/configure" \
   --prefix="${PREFIX}"                     \
   --host="${TARGET}"                       \
   --disable-shared                         \
@@ -283,7 +291,8 @@ run_logged "${LOG_DIR}/mpfr-install.log" make install
 popd
 
 pushd_build "${BUILD}/mpc"
-"${SOURCE}/mpc-${MPC_VERSION}/configure" \
+run_logged "${LOG_DIR}/mpc-configure.log" \
+  "${SOURCE}/mpc-${MPC_VERSION}/configure" \
   --prefix="${PREFIX}"                   \
   --host="${TARGET}"                     \
   --disable-shared                       \
@@ -296,7 +305,8 @@ run_logged "${LOG_DIR}/mpc-install.log" make install
 popd
 
 pushd_build "${BUILD}/isl"
-"${SOURCE}/isl-${ISL_VERSION}/configure" \
+run_logged "${LOG_DIR}/isl-configure.log" \
+  "${SOURCE}/isl-${ISL_VERSION}/configure" \
   --prefix="${PREFIX}"                   \
   --host="${TARGET}"                     \
   --disable-shared                       \
@@ -308,7 +318,8 @@ run_logged "${LOG_DIR}/isl-install.log" make install
 popd
 
 pushd_build "${BUILD}/expat"
-"${SOURCE}/expat-${EXPAT_VERSION}/configure" \
+run_logged "${LOG_DIR}/expat-configure.log" \
+  "${SOURCE}/expat-${EXPAT_VERSION}/configure" \
   --prefix="${PREFIX}"                       \
   --host="${TARGET}"                         \
   --disable-shared                           \
@@ -343,7 +354,8 @@ fi
 if [ "${FINAL_CORE_READY}" -eq 0 ]; then
 
 pushd_build "${BUILD}/binutils"
-"${SOURCE}/binutils-${BINUTILS_VERSION}/configure" \
+run_logged "${LOG_DIR}/binutils-configure.log" \
+  "${SOURCE}/binutils-${BINUTILS_VERSION}/configure" \
   --prefix="${FINAL}"                              \
   --with-sysroot="${FINAL}"                        \
   --host="${TARGET}"                               \
@@ -367,7 +379,8 @@ run_logged "${LOG_DIR}/binutils-install.log" make install
 popd
 
 pushd_build "${BUILD}/mingw-w64-headers"
-"${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-headers/configure" \
+run_logged "${LOG_DIR}/headers-configure.log" \
+  "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-headers/configure" \
   --prefix="${FINAL}/${TARGET}"                                   \
   --host="${TARGET}"                                              \
   --with-default-win32-winnt=0x0A00                               \
@@ -378,7 +391,8 @@ ln -sTf "${FINAL}/${TARGET}" "${FINAL}/mingw"
 popd
 
 pushd_build "${BUILD}/mingw-w64-crt"
-"${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure" \
+run_logged "${LOG_DIR}/crt-configure.log" \
+  "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-crt/configure" \
   --prefix="${FINAL}/${TARGET}"                               \
   --with-sysroot="${FINAL}/${TARGET}"                         \
   --host="${TARGET}"                                          \
@@ -391,7 +405,8 @@ run_logged "${LOG_DIR}/crt-install.log" make install
 popd
 
 pushd_build "${BUILD}/gcc"
-"${SOURCE}/gcc-${GCC_VERSION}/configure" \
+run_logged "${LOG_DIR}/gcc-configure.log" \
+  "${SOURCE}/gcc-${GCC_VERSION}/configure" \
   --prefix="${FINAL}"                  \
   --with-sysroot="${FINAL}"            \
   --target="${TARGET}"                 \
@@ -429,7 +444,8 @@ run_logged "${LOG_DIR}/gcc-install.log" make install
 popd
 
 pushd_build "${BUILD}/mingw-w64-winpthreads"
-"${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-libraries/winpthreads/configure" \
+run_logged "${LOG_DIR}/winpthreads-configure.log" \
+  "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-libraries/winpthreads/configure" \
   --prefix="${FINAL}/${TARGET}"            \
   --with-sysroot="${FINAL}/${TARGET}"      \
   --host="${TARGET}"                       \
@@ -464,7 +480,8 @@ fi
 if [ "${TOOLS_READY}" -eq 0 ]; then
 
 pushd_build "${BUILD}/gdb"
-"${SOURCE}/gdb-${GDB_VERSION}/configure" \
+run_logged "${LOG_DIR}/gdb-configure.log" \
+  "${SOURCE}/gdb-${GDB_VERSION}/configure" \
   --prefix="${FINAL}"                    \
   --host="${TARGET}"                     \
   --disable-werror                       \
@@ -487,7 +504,8 @@ find . \( -name 'gdb.exe' -o -name 'gdbserver.exe' \) -print0 | \
 popd
 
 pushd_build "${BUILD}/make"
-"${SOURCE}/make-${MAKE_VERSION}/configure" \
+run_logged "${LOG_DIR}/make-configure.log" \
+  "${SOURCE}/make-${MAKE_VERSION}/configure" \
   --prefix="${FINAL}"                      \
   --host="${TARGET}"                       \
   --program-prefix=mingw32-                \
