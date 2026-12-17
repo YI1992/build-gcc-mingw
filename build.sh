@@ -566,11 +566,15 @@ find "${FINAL}" -type f -name '*.dll' -print0 | \
 rm -f "${FINAL}/mingw"
 
 # 优先 7zr, 兼容只装了 7za/7zz/7z 的环境
+# 排除缓存标记文件 .final-core-complete 和 .tools-complete,
+# 它们只供下次构建判断跳过, 不应进入最终产物
 SEVENZ="$(command -v 7zr || command -v 7za || command -v 7zz || command -v 7z || true)"
 if [ -z "${SEVENZ}" ]; then
   echo "7z/7za/7zr/7zz not found, skipping archive creation" >&2
 else
-  "${SEVENZ}" a -mx9 -mqs=on -mmt=on "${OUTPUT}/${NAME}.7z" "${FINAL}"
+  "${SEVENZ}" a -mx9 -mqs=on -mmt=on "${OUTPUT}/${NAME}.7z" "${FINAL}" \
+    -xr'!.final-core-complete' \
+    -xr'!.tools-complete'
 fi
 
 if [[ -v GITHUB_OUTPUT ]]; then
