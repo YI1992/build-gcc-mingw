@@ -4,8 +4,10 @@
 #
 # 用法:
 #   source ./sources.sh
-#   download_all "${SOURCE}"   # 下载并解包全部
-#   get <url> <sha256>         # 单个下载 + 解包
+#   download_all "${SOURCE}"
+#   fetch <url> <sha256> <dir>            # 只下载 + 校验
+#   extract <archive> <dir>               # 只解包
+#   ensure <url> <sha256> <dir> <expect>  # 下载 + 校验 + 解包（幂等）
 
 # ---------------------------------------------------------------------------
 # 版本与校验值
@@ -50,60 +52,121 @@ NINJA_VERSION=1.13.2
 NINJA_SHA256=974d6b2f4eeefa25625d34da3cb36bdcebe7fbce40f4c16ac0835fd1c0cbae17
 
 # ---------------------------------------------------------------------------
-# 下载 + 校验 + 解包
+# 下载 + 校验（不修改全局状态）
 # 参数:
 #   $1 url
 #   $2 sha256
-# 依赖:
-#   调用方需已设置 SOURCE（解包目标目录）
+#   $3 存放目录
+# 输出:
+#   压缩包路径（stdout 最后一行之外的调试信息走 stderr）
 # ---------------------------------------------------------------------------
-function get()
+function fetch()
 {
-  mkdir -p "${SOURCE}" && pushd "${SOURCE}"
-  FILE="${1##*/}"
-  echo "$2 ${FILE}" | sha256sum -c - || rm -f "${FILE}"
-  if [ ! -f "${FILE}" ]; then
-    curl -fL --retry 3 --retry-delay 5 "$1" -o "${FILE}"
-    echo "$2 ${FILE}" | sha256sum -c -
-    case "${1##*.}" in
-    gz|tgz)
-      tar --warning=none -xzf "${FILE}"
-      ;;
-    bz2)
-      tar --warning=none -xjf "${FILE}"
-      ;;
-    xz)
-      tar --warning=none -xJf "${FILE}"
-      ;;
-    *)
-      echo "Unsupported archive type: $1" >&2
-      exit 1
-      ;;
-    esac
+  local url="$1" sha256="$2" dir="$3"
+  local file="${url##*/}"
+  local path="${dir}/${file}"
+
+  mkdir -p "${dir}"
+
+  # 已存在则先校验
+  if [ -f "${path}" ]; then
+    if echo "${sha256}  ${path}" | sha256sum -c - >/dev/null 2>&1; then
+      echo ">>> ${file} already present and verified" >&2
+      echo "${path}"
+      return 0
+    else
+      echo ">>> ${file} exists but SHA256 mismatch, re-downloading" >&2
+      rm -f "${path}"
+    fi
   fi
-  popd
+
+  # 下载
+  echo ">>> downloading ${url}" >&2
+  curl -fL --retry 3 --retry-delay 5 "${url}" -o "${path}" >&2
+
+  # 校验
+  if ! echo "${sha256}  ${path}" | sha256sum -c - >/dev/null 2>&1; then
+    echo "!!! SHA256 mismatch after download: ${file}" >&2
+    rm -f "${path}"
+    exit 1
+  fi
+
+  echo ">>> ${file} downloaded and verified" >&2
+  echo "${path}"
+}
+
+# ---------------------------------------------------------------------------
+# 解包（不下载、不校验）
+# 参数:
+#   $1 压缩包路径
+#   $2 解包目标目录
+# ---------------------------------------------------------------------------
+function extract()
+{
+  local archive="$1" dir="$2"
+  mkdir -p "${dir}"
+  case "${archive##*.}" in
+  gz|tgz)
+    tar --warning=none -xzf "${archive}" -C "${dir}"
+    ;;
+  bz2)
+    tar --warning=none -xjf "${archive}" -C "${dir}"
+    ;;
+  xz)
+    tar --warning=none -xJf "${archive}" -C "${dir}"
+    ;;
+  *)
+    echo "Unsupported archive type: ${archive}" >&2
+    exit 1
+    ;;
+  esac
+}
+
+# ---------------------------------------------------------------------------
+# 下载 + 校验 + 解包（幂等）
+# 参数:
+#   $1 url
+#   $2 sha256
+#   $3 压缩包与解包目录的共同根目录
+#   $4 预期的解包目录名（相对 $3）
+# ---------------------------------------------------------------------------
+function ensure()
+{
+  local url="$1" sha256="$2" dir="$3" expect="$4"
+  local archive
+  archive="$(fetch "${url}" "${sha256}" "${dir}")"
+
+  if [ -d "${dir}/${expect}" ]; then
+    echo ">>> ${expect} already extracted" >&2
+    return 0
+  fi
+
+  echo ">>> extracting ${archive##*/} -> ${dir}/${expect}" >&2
+  extract "${archive}" "${dir}"
+
+  if [ ! -d "${dir}/${expect}" ]; then
+    echo "!!! expected directory ${dir}/${expect} not found after extraction" >&2
+    exit 1
+  fi
 }
 
 # ---------------------------------------------------------------------------
 # 下载并解包全部源码到 $1
-# 参数:
-#   $1 解包目录（通常为 build.sh 的 SOURCE）
 # ---------------------------------------------------------------------------
 function download_all()
 {
-  SOURCE="$1"
-  get https://github.com/facebook/zstd/releases/download/v${ZSTD_VERSION}/zstd-${ZSTD_VERSION}.tar.gz                  ${ZSTD_SHA256}
-  get https://ftp.gnu.org/gnu/gmp/gmp-${GMP_VERSION}.tar.xz                                                            ${GMP_SHA256}
-  get https://ftp.gnu.org/gnu/mpfr/mpfr-${MPFR_VERSION}.tar.xz                                                         ${MPFR_SHA256}
-  get https://ftp.gnu.org/gnu/mpc/mpc-${MPC_VERSION}.tar.xz                                                            ${MPC_SHA256}
-  get https://libisl.sourceforge.io/isl-${ISL_VERSION}.tar.xz                                                          ${ISL_SHA256}
-  get https://github.com/libexpat/libexpat/releases/download/R_${EXPAT_VERSION//./_}/expat-${EXPAT_VERSION}.tar.xz     ${EXPAT_SHA256}
-  get https://ftp.gnu.org/gnu/binutils/binutils-${BINUTILS_VERSION}.tar.xz                                             ${BINUTILS_SHA256}
-  get https://ftp.gnu.org/gnu/gcc/gcc-${GCC_VERSION}/gcc-${GCC_VERSION}.tar.xz                                         ${GCC_SHA256}
-  get https://sourceforge.net/projects/mingw-w64/files/mingw-w64/mingw-w64-release/mingw-w64-v${MINGW_VERSION}.tar.bz2 ${MINGW_SHA256}
-  get https://ftp.gnu.org/gnu/gdb/gdb-${GDB_VERSION}.tar.xz                                                            ${GDB_SHA256}
-  get https://ftp.gnu.org/gnu/make/make-${MAKE_VERSION}.tar.gz                                                         ${MAKE_SHA256}
-
-  get https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}.tar.gz               ${CMAKE_SHA256}
-  get https://github.com/ninja-build/ninja/archive/refs/tags/v${NINJA_VERSION}.tar.gz                                  ${NINJA_SHA256}
+  local dir="$1"
+  ensure https://github.com/facebook/zstd/releases/download/v${ZSTD_VERSION}/zstd-${ZSTD_VERSION}.tar.gz                  ${ZSTD_SHA256}    "${dir}" "zstd-${ZSTD_VERSION}"
+  ensure https://ftp.gnu.org/gnu/gmp/gmp-${GMP_VERSION}.tar.xz                                                            ${GMP_SHA256}     "${dir}" "gmp-${GMP_VERSION}"
+  ensure https://ftp.gnu.org/gnu/mpfr/mpfr-${MPFR_VERSION}.tar.xz                                                         ${MPFR_SHA256}    "${dir}" "mpfr-${MPFR_VERSION}"
+  ensure https://ftp.gnu.org/gnu/mpc/mpc-${MPC_VERSION}.tar.xz                                                            ${MPC_SHA256}     "${dir}" "mpc-${MPC_VERSION}"
+  ensure https://libisl.sourceforge.io/isl-${ISL_VERSION}.tar.xz                                                          ${ISL_SHA256}     "${dir}" "isl-${ISL_VERSION}"
+  ensure https://github.com/libexpat/libexpat/releases/download/R_${EXPAT_VERSION//./_}/expat-${EXPAT_VERSION}.tar.xz     ${EXPAT_SHA256}   "${dir}" "expat-${EXPAT_VERSION}"
+  ensure https://ftp.gnu.org/gnu/binutils/binutils-${BINUTILS_VERSION}.tar.xz                                             ${BINUTILS_SHA256} "${dir}" "binutils-${BINUTILS_VERSION}"
+  ensure https://ftp.gnu.org/gnu/gcc/gcc-${GCC_VERSION}/gcc-${GCC_VERSION}.tar.xz                                         ${GCC_SHA256}     "${dir}" "gcc-${GCC_VERSION}"
+  ensure https://sourceforge.net/projects/mingw-w64/files/mingw-w64/mingw-w64-release/mingw-w64-v${MINGW_VERSION}.tar.bz2 ${MINGW_SHA256}  "${dir}" "mingw-w64-v${MINGW_VERSION}"
+  ensure https://ftp.gnu.org/gnu/gdb/gdb-${GDB_VERSION}.tar.xz                                                            ${GDB_SHA256}     "${dir}" "gdb-${GDB_VERSION}"
+  ensure https://ftp.gnu.org/gnu/make/make-${MAKE_VERSION}.tar.gz                                                         ${MAKE_SHA256}    "${dir}" "make-${MAKE_VERSION}"
+  ensure https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}.tar.gz               ${CMAKE_SHA256}   "${dir}" "cmake-${CMAKE_VERSION}"
+  ensure https://github.com/ninja-build/ninja/archive/refs/tags/v${NINJA_VERSION}.tar.gz                                  ${NINJA_SHA256}   "${dir}" "ninja-${NINJA_VERSION}"
 }
