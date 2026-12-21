@@ -51,6 +51,11 @@ CMAKE_SHA256=643d30d1e939eaf827a9a8c4f1ec3ff67c2f6df9f8b90dc523f2c37eb545a2a7
 NINJA_VERSION=1.13.2
 NINJA_SHA256=974d6b2f4eeefa25625d34da3cb36bdcebe7fbce40f4c16ac0835fd1c0cbae17
 
+XXHASH_VERSION=0.8.4
+XXHASH_SHA256=5738270935e7c3d38a79b3adf7c9692566ce7895a25f67de43ad52ab504acd32
+
+CCACHE_VERSION=4.14.4
+CCACHE_SHA256=48fae9e7d0bffbf58ed7995527875578d30d7f4c54784c9357ac669577bdb6d3
 # ---------------------------------------------------------------------------
 # 下载 + 校验（不修改全局状态）
 # 参数:
@@ -169,4 +174,6 @@ function download_all()
   ensure https://ftp.gnu.org/gnu/make/make-${MAKE_VERSION}.tar.gz                                                         ${MAKE_SHA256}    "${dir}" "make-${MAKE_VERSION}"
   ensure https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}.tar.gz               ${CMAKE_SHA256}   "${dir}" "cmake-${CMAKE_VERSION}"
   ensure https://github.com/ninja-build/ninja/archive/refs/tags/v${NINJA_VERSION}.tar.gz                                  ${NINJA_SHA256}   "${dir}" "ninja-${NINJA_VERSION}"
+  ensure https://github.com/Cyan4973/xxHash/archive/refs/tags/v${XXHASH_VERSION}.tar.gz                                  ${XXHASH_SHA256}   "${dir}" "XXHASH-${XXHASH_VERSION}"
+  ensure https://github.com/ccache/ccache/archive/refs/tags/v${CCACHE_VERSION}.tar.gz                                    ${CCACHE_SHA256}   "${dir}" "CCACHE-${CCACHE_VERSION}"
 }

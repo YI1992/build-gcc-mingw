@@ -331,6 +331,23 @@ run_logged "${LOG_DIR}/expat.log" make -j"${JOBS}"
 run_logged "${LOG_DIR}/expat-install.log" make install
 popd
 
+pushd_build "${BUILD}/xxHash"
+run_logged "${LOG_DIR}/xxHash-configure.log" \
+  cmake "${SOURCE}/xxHash-${XXHASH_VERSION}/build/cmake" \
+  -G Ninja                                       \
+  -DCMAKE_BUILD_TYPE=Release                     \
+  -DCMAKE_SYSTEM_NAME=Windows                    \
+  -DCMAKE_INSTALL_PREFIX="${PREFIX}"             \
+  -DCMAKE_C_COMPILER="${TARGET}-gcc"             \
+  -DCMAKE_CXX_COMPILER="${TARGET}-g++"           \
+  -DCMAKE_EXE_LINKER_FLAGS="-s"                  \
+  -DXXHASH_BUILD_XXHSUM=OFF                      \
+  -DBUILD_SHARED_LIBS=OFF                        \
+  -DDISPATCH=ON
+run_logged "${LOG_DIR}/xxHash.log" ninja -j"${JOBS}"
+run_logged "${LOG_DIR}/xxHash-install.log" ninja install
+popd
+
 # 标记 cross 阶段完成（写入 CORE_BUILD_ID，供下次校验）
 echo "${CORE_BUILD_ID}" > "${CROSS_STAMP}"
 echo ">>> cross toolchain build complete"
@@ -552,6 +569,32 @@ run_logged "${LOG_DIR}/ninja-configure.log" \
   -DBUILD_TESTING=OFF
 run_logged "${LOG_DIR}/ninja-build.log" ninja -j"${JOBS}"
 run_logged "${LOG_DIR}/ninja-install.log" ninja install
+popd
+
+pushd_build "${BUILD}/ccache"
+run_logged "${LOG_DIR}/ccache-configure.log" \
+  cmake "${SOURCE}/ccache-${CCACHE_VERSION}"     \
+  -G Ninja                                       \
+  -DCMAKE_BUILD_TYPE=Release                     \
+  -DCMAKE_SYSTEM_NAME=Windows                    \
+  -DCMAKE_INSTALL_PREFIX="${FINAL}"              \
+  -DCMAKE_C_COMPILER="${TARGET}-gcc"             \
+  -DCMAKE_CXX_COMPILER="${TARGET}-g++"           \
+  -DCMAKE_EXE_LINKER_FLAGS="-s"                  \
+  -DCMAKE_FIND_ROOT_PATH="${PREFIX}"             \
+  -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY       \
+  -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY       \
+  -DCCACHE_DEV_MODE=OFF                          \
+  -DDEPS=LOCAL                                   \
+  -DREDIS_STORAGE_BACKEND=OFF                    \
+  -DHTTP_STORAGE_BACKEND=OFF                     \
+  -DSTATIC_LINK=ON                               \
+  -DENABLE_TESTING=OFF                           \
+  -DENABLE_DOCUMENTATION=OFF                     \
+  -DENABLE_BENCHMARKS=OFF                        \
+  -DENABLE_IPO=ON
+run_logged "${LOG_DIR}/ccache-build.log" ninja -j"${JOBS}"
+run_logged "${LOG_DIR}/ccache-install.log" ninja install
 popd
 
 # 标记 tools 完成（写入 TOOLS_BUILD_ID，供下次校验）
