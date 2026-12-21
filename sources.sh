@@ -174,6 +174,6 @@ function download_all()
   ensure https://ftp.gnu.org/gnu/make/make-${MAKE_VERSION}.tar.gz                                                         ${MAKE_SHA256}    "${dir}" "make-${MAKE_VERSION}"
   ensure https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}.tar.gz               ${CMAKE_SHA256}   "${dir}" "cmake-${CMAKE_VERSION}"
   ensure https://github.com/ninja-build/ninja/archive/refs/tags/v${NINJA_VERSION}.tar.gz                                  ${NINJA_SHA256}   "${dir}" "ninja-${NINJA_VERSION}"
-  ensure https://github.com/Cyan4973/xxHash/archive/refs/tags/v${XXHASH_VERSION}.tar.gz                                  ${XXHASH_SHA256}   "${dir}" "XXHASH-${XXHASH_VERSION}"
-  ensure https://github.com/ccache/ccache/archive/refs/tags/v${CCACHE_VERSION}.tar.gz                                    ${CCACHE_SHA256}   "${dir}" "CCACHE-${CCACHE_VERSION}"
+  ensure https://github.com/Cyan4973/xxHash/archive/refs/tags/v${XXHASH_VERSION}.tar.gz                                  ${XXHASH_SHA256}   "${dir}" "xxHash-${XXHASH_VERSION}"
+  ensure https://github.com/ccache/ccache/archive/refs/tags/v${CCACHE_VERSION}.tar.gz                                    ${CCACHE_SHA256}   "${dir}" "ccache-${CCACHE_VERSION}"
 }
