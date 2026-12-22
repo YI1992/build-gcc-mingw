@@ -633,6 +633,21 @@ debug = false
 EOF
 echo ">>> ccache.conf written to ${CCACHE_CONF}"
 
+# 生成 ccache 环境脚本，让 ccache 读取本工具链的 ccache.conf
+# Windows 下 ccache 默认不读 SYSCONFDIR，需通过 CCACHE_CONFIGPATH 指定
+CCACHE_ENV="${FINAL}/bin/ccache-env.sh"
+cat > "${CCACHE_ENV}" <<'EOF'
+#!/bin/sh
+# Source this file to point ccache at this toolchain's ccache.conf:
+#   . /path/to/toolchain/bin/ccache-env.sh
+# ccache only reads CCACHE_CONFIGPATH when set, ignoring system-level config.
+CCACHE_ENV_DIR="$(cd "$(dirname "$0")" && pwd)"
+CCACHE_CONFIGPATH="${CCACHE_ENV_DIR}/../lib/ccache/ccache.conf"
+export CCACHE_CONFIGPATH
+EOF
+chmod +x "${CCACHE_ENV}"
+echo ">>> ccache env script written to ${CCACHE_ENV}"
+
 # ---------------------------------------------------------------------------
 # 清理与打包
 # ---------------------------------------------------------------------------
