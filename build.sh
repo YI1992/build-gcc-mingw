@@ -50,8 +50,7 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 核心组件缓存 key：只包含核心组件版本和影响 core 产物的参数
-# GDB/CMake/Ninja/Make 的版本变化不影响此 key
+# 核心组件缓存 key
 # ---------------------------------------------------------------------------
 CORE_BUILD_ID="$(cat <<EOF | sha256sum | cut -d' ' -f1
 GCC=${GCC_VERSION}
@@ -70,31 +69,14 @@ GCC_OPT_FLAGS=${GCC_OPT_FLAGS}
 EOF
 )"
 
-# ---------------------------------------------------------------------------
-# 工具软件缓存 key：只包含 GDB/CMake/Ninja/Make 的版本和影响其产物的参数
-# 核心组件变化不影响此 key
-# ---------------------------------------------------------------------------
-TOOLS_BUILD_ID="$(cat <<EOF | sha256sum | cut -d' ' -f1
-GDB=${GDB_VERSION}
-CMAKE=${CMAKE_VERSION}
-NINJA=${NINJA_VERSION}
-MAKE=${MAKE_VERSION}
-CCACHE=${CCACHE_VERSION}
-CRT=${CRT}
-UARCH=${UARCH}
-EOF
-)"
-
 NAME=${ARCH}-${GCC_VERSION}-${MINGW_VERSION}-posix-seh-${CRT}-${UARCH}
 TARGET=${ARCH}-w64-mingw32
 
-# 统一 mkdir + pushd 模式
 function pushd_build()
 {
   mkdir -p "$1" && pushd "$1"
 }
 
-# 运行命令并把输出写入日志；失败时打印日志尾部并退出
 function run_logged()
 {
   local log="$1"; shift
@@ -107,36 +89,21 @@ function run_logged()
   fi
 }
 
-# by default place output in current folder
 OUTPUT="${OUTPUT:-$(pwd)}"
-
-# place where source code is downloaded & unpacked
 SOURCE="$(pwd)/source"
-
-# place where build for specific target is done
 BUILD="$(pwd)/build-${CRT}/${TARGET}"
-
-# place where bootstrap compiler is built
 BOOTSTRAP="$(pwd)/bootstrap-${CRT}/${TARGET}"
-
-# place where build dependencies are installed
 PREFIX="$(pwd)/prefix-${CRT}/${TARGET}"
-
-# final installation folder
 FINAL="$(pwd)/${NAME}"
-
-# 日志目录 (供 run_logged 使用, 也供 CI 失败时上传)
 LOG_DIR="$(pwd)/logs/${UARCH}-${CRT}"
 mkdir -p "${LOG_DIR}"
 
-# 下载并解包全部源码到 SOURCE
 download_all "${SOURCE}"
 
-# 无论是否跳过 cross 阶段，交叉编译器都必须在 PATH 中
 export PATH="${BOOTSTRAP}/bin:${PATH}"
 
 # ---------------------------------------------------------------------------
-# 阶段 A + B: bootstrap 交叉编译器 + 交叉依赖库
+# 阶段 A + B
 # ---------------------------------------------------------------------------
 CROSS_STAMP="${PREFIX}/.cross-complete"
 CROSS_READY=0
@@ -224,7 +191,6 @@ run_logged "${LOG_DIR}/x-crt-install.log" make install
 popd
 
 pushd_build "${BUILD}/x-mingw-w64-winpthreads"
-# 注意: winpthreads 的 configure 不认识 --with-default-msvcrt, 不传 EXTRA_CRT_ARGS
 run_logged "${LOG_DIR}/x-winpthreads-configure.log" \
   "${SOURCE}/mingw-w64-v${MINGW_VERSION}/mingw-w64-libraries/winpthreads/configure" \
   --prefix="${BOOTSTRAP}"                    \
@@ -350,19 +316,17 @@ run_logged "${LOG_DIR}/xxHash.log" ninja -j"${JOBS}"
 run_logged "${LOG_DIR}/xxHash-install.log" ninja install
 popd
 
-# 标记 cross 阶段完成（写入 CORE_BUILD_ID，供下次校验）
 echo "${CORE_BUILD_ID}" > "${CROSS_STAMP}"
 echo ">>> cross toolchain build complete"
 
 fi
 
 # ---------------------------------------------------------------------------
-# 阶段 C 核心部分: final binutils / mingw headers+crt / gcc / winpthreads
+# 阶段 C 核心部分
 # ---------------------------------------------------------------------------
 FINAL_CORE_STAMP="${FINAL}/.final-core-complete"
 FINAL_CORE_READY=0
 
-# 同时接受无后缀和 .exe 后缀的 gcc
 if [ -f "${FINAL_CORE_STAMP}" ] \
    && [ "$(cat "${FINAL_CORE_STAMP}")" = "${CORE_BUILD_ID}" ] \
    && { [ -x "${FINAL}/bin/${TARGET}-gcc" ] || [ -x "${FINAL}/bin/${TARGET}-gcc.exe" ]; }; then
@@ -476,28 +440,33 @@ run_logged "${LOG_DIR}/winpthreads.log" make -j"${JOBS}"
 run_logged "${LOG_DIR}/winpthreads-install.log" make install
 popd
 
-# 标记 final core 完成（写入 CORE_BUILD_ID，供下次校验）
 echo "${CORE_BUILD_ID}" > "${FINAL_CORE_STAMP}"
 echo ">>> final core build complete"
 
 fi
 
 # ---------------------------------------------------------------------------
-# 阶段 C 工具部分: GDB / Make / CMake / Ninja
-# 工具软件版本不变时跳过，版本变化时重建
+# 阶段 C 工具部分：按组缓存
+# GDB 单独一组，CMake 单独一组，Ninja+Make+ccache 一组
 # ---------------------------------------------------------------------------
-TOOLS_STAMP="${FINAL}/.tools-complete"
-TOOLS_READY=0
 
-if [ -f "${TOOLS_STAMP}" ] \
-   && [ "$(cat "${TOOLS_STAMP}")" = "${TOOLS_BUILD_ID}" ] \
+# ---- GDB ----
+GDB_BUILD_ID="$(cat <<EOF | sha256sum | cut -d' ' -f1
+GDB=${GDB_VERSION}
+CRT=${CRT}
+UARCH=${UARCH}
+EOF
+)"
+GDB_STAMP="${FINAL}/.gdb-complete"
+GDB_READY=0
+if [ -f "${GDB_STAMP}" ] \
+   && [ "$(cat "${GDB_STAMP}")" = "${GDB_BUILD_ID}" ] \
    && [ -x "${FINAL}/bin/gdb.exe" ]; then
-  echo ">>> tools already built (tools id match), skipping gdb/make/cmake/ninja"
-  TOOLS_READY=1
+  echo ">>> gdb already built (id match), skipping"
+  GDB_READY=1
 fi
 
-if [ "${TOOLS_READY}" -eq 0 ]; then
-
+if [ "${GDB_READY}" -eq 0 ]; then
 pushd_build "${BUILD}/gdb"
 run_logged "${LOG_DIR}/gdb-configure.log" \
   "${SOURCE}/gdb-${GDB_VERSION}/configure" \
@@ -517,26 +486,30 @@ run_logged "${LOG_DIR}/gdb-configure.log" \
   CXXFLAGS="-O2 -D_WIN32_WINNT=0x0A00"   \
   LDFLAGS="-static"
 run_logged "${LOG_DIR}/gdb.log" make -j"${JOBS}"
-# 不依赖 .libs 目录, 直接从构建树中查找
 find . \( -name 'gdb.exe' -o -name 'gdbserver.exe' \) -print0 | \
   xargs -0 -r -I{} cp {} "${FINAL}/bin/"
 popd
+echo "${GDB_BUILD_ID}" > "${GDB_STAMP}"
+echo ">>> gdb build complete"
+fi
 
-pushd_build "${BUILD}/make"
-run_logged "${LOG_DIR}/make-configure.log" \
-  "${SOURCE}/make-${MAKE_VERSION}/configure" \
-  --prefix="${FINAL}"                      \
-  --host="${TARGET}"                       \
-  --program-prefix=mingw32-                \
-  --disable-nls                            \
-  --disable-rpath                          \
-  --enable-case-insensitive-file-system    \
-  LDFLAGS="-static"                        \
-  CFLAGS="-O2 -std=gnu17"
-run_logged "${LOG_DIR}/make.log" make -j"${JOBS}"
-run_logged "${LOG_DIR}/make-install.log" make install
-popd
+# ---- CMake ----
+CMAKE_BUILD_ID="$(cat <<EOF | sha256sum | cut -d' ' -f1
+CMAKE=${CMAKE_VERSION}
+CRT=${CRT}
+UARCH=${UARCH}
+EOF
+)"
+CMAKE_STAMP="${FINAL}/.cmake-complete"
+CMAKE_READY=0
+if [ -f "${CMAKE_STAMP}" ] \
+   && [ "$(cat "${CMAKE_STAMP}")" = "${CMAKE_BUILD_ID}" ] \
+   && [ -x "${FINAL}/bin/cmake.exe" ]; then
+  echo ">>> cmake already built (id match), skipping"
+  CMAKE_READY=1
+fi
 
+if [ "${CMAKE_READY}" -eq 0 ]; then
 pushd_build "${BUILD}/cmake"
 run_logged "${LOG_DIR}/cmake-configure.log" \
   cmake "${SOURCE}/cmake-${CMAKE_VERSION}"       \
@@ -557,7 +530,31 @@ run_logged "${LOG_DIR}/cmake-configure.log" \
 run_logged "${LOG_DIR}/cmake-build.log" ninja -j"${JOBS}"
 run_logged "${LOG_DIR}/cmake-install.log" ninja install
 popd
+echo "${CMAKE_BUILD_ID}" > "${CMAKE_STAMP}"
+echo ">>> cmake build complete"
+fi
 
+# ---- Ninja + Make + ccache ----
+MISC_BUILD_ID="$(cat <<EOF | sha256sum | cut -d' ' -f1
+NINJA=${NINJA_VERSION}
+MAKE=${MAKE_VERSION}
+CCACHE=${CCACHE_VERSION}
+CRT=${CRT}
+UARCH=${UARCH}
+EOF
+)"
+MISC_STAMP="${FINAL}/.misc-complete"
+MISC_READY=0
+if [ -f "${MISC_STAMP}" ] \
+   && [ "$(cat "${MISC_STAMP}")" = "${MISC_BUILD_ID}" ] \
+   && [ -x "${FINAL}/bin/ninja.exe" ] \
+   && [ -x "${FINAL}/bin/mingw32-make.exe" ] \
+   && [ -x "${FINAL}/bin/ccache.exe" ]; then
+  echo ">>> ninja/make/ccache already built (id match), skipping"
+  MISC_READY=1
+fi
+
+if [ "${MISC_READY}" -eq 0 ]; then
 pushd_build "${BUILD}/ninja"
 run_logged "${LOG_DIR}/ninja-configure.log" \
   cmake "${SOURCE}/ninja-${NINJA_VERSION}"       \
@@ -573,6 +570,21 @@ run_logged "${LOG_DIR}/ninja-build.log" ninja -j"${JOBS}"
 run_logged "${LOG_DIR}/ninja-install.log" ninja install
 popd
 
+pushd_build "${BUILD}/make"
+run_logged "${LOG_DIR}/make-configure.log" \
+  "${SOURCE}/make-${MAKE_VERSION}/configure" \
+  --prefix="${FINAL}"                      \
+  --host="${TARGET}"                       \
+  --program-prefix=mingw32-                \
+  --disable-nls                            \
+  --disable-rpath                          \
+  --enable-case-insensitive-file-system    \
+  LDFLAGS="-static"                        \
+  CFLAGS="-O2 -std=gnu17"
+run_logged "${LOG_DIR}/make.log" make -j"${JOBS}"
+run_logged "${LOG_DIR}/make-install.log" make install
+popd
+
 pushd_build "${BUILD}/ccache"
 run_logged "${LOG_DIR}/ccache-configure.log" \
   cmake "${SOURCE}/ccache-${CCACHE_VERSION}"     \
@@ -580,6 +592,7 @@ run_logged "${LOG_DIR}/ccache-configure.log" \
   -DCMAKE_BUILD_TYPE=Release                     \
   -DCMAKE_SYSTEM_NAME=Windows                    \
   -DCMAKE_INSTALL_PREFIX="${FINAL}"              \
+  -DCMAKE_INSTALL_SYSCONFDIR=lib/ccache          \
   -DCMAKE_C_COMPILER="${TARGET}-gcc"             \
   -DCMAKE_CXX_COMPILER="${TARGET}-g++"           \
   -DCMAKE_EXE_LINKER_FLAGS="-s"                  \
@@ -599,17 +612,30 @@ run_logged "${LOG_DIR}/ccache-build.log" ninja -j"${JOBS}"
 run_logged "${LOG_DIR}/ccache-install.log" ninja install
 popd
 
-# 标记 tools 完成（写入 TOOLS_BUILD_ID，供下次校验）
-echo "${TOOLS_BUILD_ID}" > "${TOOLS_STAMP}"
-echo ">>> tools build complete"
-
+echo "${MISC_BUILD_ID}" > "${MISC_STAMP}"
+echo ">>> ninja/make/ccache build complete"
 fi
+
+# 无条件写入 ccache.conf，确保内容与脚本定义一致
+CCACHE_CONF="${FINAL}/lib/ccache/ccache.conf"
+mkdir -p "$(dirname "${CCACHE_CONF}")"
+cat > "${CCACHE_CONF}" <<'EOF'
+# ccache default configuration for this toolchain
+# Override via environment variables (CCACHE_DIR, CCACHE_BASEDIR)
+# or ~/.config/ccache/ccache.conf
+
+base_dir = /opt
+cache_dir = /opt/.ccache
+
+max_size = 5G
+compression = true
+debug = false
+EOF
+echo ">>> ccache.conf written to ${CCACHE_CONF}"
 
 # ---------------------------------------------------------------------------
 # 清理与打包
 # ---------------------------------------------------------------------------
-# 有意保留 target-prefixed 的 binutils 包装 (如 ${TARGET}-ld 等),
-# 仅删除不需要的 ld.bfd.exe 副本
 rm -rf "${FINAL}/bin/ld.bfd.exe" "${FINAL}/${TARGET}/bin/ld.bfd.exe"
 rm -rf "${FINAL}/share/cmake-4/doc"     \
        "${FINAL}/share/cmake-4/man"     \
@@ -619,7 +645,6 @@ rm -rf "${FINAL}/share/cmake-4/doc"     \
        "${FINAL}/share/vim"             \
        "${FINAL}/share/aclocal"
 
-# 仅 strip 可执行文件与 DLL; 不 strip .o/.a (可能破坏归档/调试信息)
 find "${FINAL}" -type f -name '*.exe' -print0 | \
   xargs -0 -r "${TARGET}-strip" --strip-unneeded
 
@@ -628,16 +653,15 @@ find "${FINAL}" -type f -name '*.dll' -print0 | \
 
 rm -f "${FINAL}/mingw"
 
-# 优先 7zr, 兼容只装了 7za/7zz/7z 的环境
-# 排除缓存标记文件 .final-core-complete 和 .tools-complete,
-# 它们只供下次构建判断跳过, 不应进入最终产物
 SEVENZ="$(command -v 7zr || command -v 7za || command -v 7zz || command -v 7z || true)"
 if [ -z "${SEVENZ}" ]; then
   echo "7z/7za/7zr/7zz not found, skipping archive creation" >&2
 else
   "${SEVENZ}" a -mx9 -mqs=on -mmt=on "${OUTPUT}/${NAME}.7z" "${FINAL}" \
     -xr'!.final-core-complete' \
-    -xr'!.tools-complete'
+    -xr'!.gdb-complete' \
+    -xr'!.cmake-complete' \
+    -xr'!.misc-complete'
 fi
 
 if [[ -v GITHUB_OUTPUT ]]; then
