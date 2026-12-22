@@ -617,7 +617,8 @@ echo ">>> ninja/make/ccache build complete"
 fi
 
 # 无条件写入 ccache.conf，确保内容与脚本定义一致
-# cache_dir 由 ccache-env.sh 通过 CCACHE_DIR 指定，base_dir 不预设
+# cache_dir 由 ccache-env.sh 通过 CCACHE_DIR 指定（工具链父目录下的 opt/.ccache）
+# base_dir 不预设，用户可按需设置 CCACHE_BASEDIR
 CCACHE_CONF="${FINAL}/lib/ccache/ccache.conf"
 mkdir -p "$(dirname "${CCACHE_CONF}")"
 cat > "${CCACHE_CONF}" <<'EOF'
@@ -632,6 +633,7 @@ EOF
 echo ">>> ccache.conf written to ${CCACHE_CONF}"
 
 # 生成 ccache 环境脚本，让 ccache 读取本工具链的 ccache.conf 和缓存目录
+# CCACHE_DIR 指向工具链父目录下的 opt/.ccache（与工具链目录平级）
 CCACHE_ENV="${FINAL}/bin/ccache-env.sh"
 cat > "${CCACHE_ENV}" <<'EOF'
 #!/bin/sh
@@ -644,7 +646,7 @@ else
 fi
 CCACHE_ENV_DIR="$(cd "$(dirname "${_ccache_env_self}")" && pwd)"
 CCACHE_CONFIGPATH="${CCACHE_ENV_DIR}/../lib/ccache/ccache.conf"
-CCACHE_DIR="${CCACHE_ENV_DIR}/../opt/.ccache"
+CCACHE_DIR="${CCACHE_ENV_DIR}/../../opt/.ccache"
 export CCACHE_CONFIGPATH CCACHE_DIR
 unset _ccache_env_self
 EOF
