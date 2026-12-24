@@ -85,9 +85,9 @@ function fetch()
     fi
   fi
 
-  # 下载
+  # 下载（--no-progress-meter 禁用进度条，保留错误输出）
   echo ">>> downloading ${url}" >&2
-  curl -fL --retry 3 --retry-delay 5 "${url}" -o "${path}" >&2
+  curl -fL --no-progress-meter --retry 3 --retry-delay 5 "${url}" -o "${path}" >&2
 
   # 校验
   if ! echo "${sha256}  ${path}" | sha256sum -c - >/dev/null 2>&1; then
