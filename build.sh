@@ -663,7 +663,12 @@ rm -rf "${FINAL}/share/cmake-4/doc"     \
        "${FINAL}/share/bash-completion" \
        "${FINAL}/share/emacs"           \
        "${FINAL}/share/vim"             \
-       "${FINAL}/share/aclocal"
+       "${FINAL}/share/aclocal"         \
+       "${FINAL}/share/info"            \
+       "${FINAL}/share/man"
+
+# 删除 libtool 元数据文件 .la —— Windows 下运行工具链不需要它们
+find "${FINAL}" -type f -name '*.la' -delete
 
 find "${FINAL}" -type f -name '*.exe' -print0 | \
   xargs -0 -r "${TARGET}-strip" --strip-unneeded
